@@ -11,10 +11,12 @@
 #include <MCUFRIEND_kbv.h>
 #include <TouchScreen.h>
 
-#define YP A3
+// Verified on the physical board with MCUFRIEND_kbv's diagnose_Touchpins
+// example - differs from the wiring assumed in earlier docs.
+#define YP A1
 #define XM A2
-#define YM 9
-#define XP 8
+#define YM 7
+#define XP 6
 
 // Raw ADC calibration range for this touch panel - adjust per physical unit.
 #define TS_MINX 150
@@ -22,8 +24,10 @@
 #define TS_MINY 120
 #define TS_MAXY 940
 
+// Verified on the physical board: untouched reads z=0, real touches ranged
+// roughly 400-3600 (much higher than the commonly-cited ~1000 ceiling).
 #define MINPRESSURE 10
-#define MAXPRESSURE 1000
+#define MAXPRESSURE 4000
 
 MCUFRIEND_kbv tft;
 TouchScreen ts(XP, YP, XM, YM, 300);

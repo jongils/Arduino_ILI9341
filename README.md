@@ -5,8 +5,17 @@ Starter firmware for an Arduino UNO with a 2.4" TFT LCD shield (ILI9341 driver,
 plugs directly onto the UNO headers — no jumper wiring is needed for the
 display/touch itself.
 
-See [`docs/hardware-spec.md`](docs/hardware-spec.md) for hardware details and
-[`docs/ICD.md`](docs/ICD.md) for the full pin interconnect map.
+See [`docs/hardware-spec.md`](docs/hardware-spec.md) for hardware details,
+[`docs/ICD.md`](docs/ICD.md) for the full pin interconnect map, and
+[`docs/known-issues.md`](docs/known-issues.md) for a known problem with
+touch input (see **Status** below).
+
+## Status
+
+- Display: working
+- Backlight ON/OFF (post hardware-mod): working
+- Touch input: **not working yet** — see
+  [`docs/known-issues.md`](docs/known-issues.md) for what was tried
 
 ## Hardware
 
@@ -29,7 +38,8 @@ arduino-cli lib install "MCUFRIEND_kbv" "Adafruit GFX Library" "Adafruit TouchSc
 - `firmware/examples/` — minimal reference sketches (display-only test, and a
   touch paint demo) used to validate the pin map during bring-up
 - `firmware/ili9341_shield/` — the integrated starter firmware (display demo,
-  touch input, backlight ON/OFF)
+  backlight ON/OFF; touch input code is present but not working yet, see
+  `docs/known-issues.md`)
 - `docs/` — hardware spec and interface/pin documentation
 
 ## Build & upload

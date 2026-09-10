@@ -4,10 +4,14 @@ Signal-level interconnect between the Arduino UNO and the 2.4" ILI9341
 shield. The shield is a direct plug-on shield: every signal below rides on
 the UNO's own header pins, there is no loose wiring for display/touch/SD.
 
-> All pin numbers were derived from documentation for this shield class and
-> from the `MCUFRIEND_kbv` library's target pinout, not measured on the
-> physical unit. Re-verify with a multimeter / the board silkscreen during
-> bring-up before trusting them for anything safety-critical.
+> LCD control/data pins and the SD pins are derived from documentation for
+> this shield class and the `MCUFRIEND_kbv` library's target pinout, not
+> individually measured. The **touch pins were wrong in an earlier version
+> of this document** (assumed `XP=D8, YP=A3, XM=A2, YM=D9`) and have since
+> been corrected by running `MCUFRIEND_kbv`'s `diagnose_Touchpins` example
+> on the physical board, which auto-probes the pins by testing pull-up
+> resistance. Trust the touch row below; still re-verify the rest with a
+> multimeter/silkscreen if something else misbehaves.
 
 ## Pin map
 
@@ -26,18 +30,18 @@ the UNO's own header pins, there is no loose wiring for display/touch/SD.
 | LCD data bus | D5 | D5 |
 | LCD data bus | D6 | D6 |
 | LCD data bus | D7 | D7 |
-| Touch (resistive) | XP | D8 |
-| Touch (resistive) | YP | A3 |
-| Touch (resistive) | XM | A2 |
-| Touch (resistive) | YM | D9 |
+| Touch (resistive) | XP | D6 (verified) |
+| Touch (resistive) | YP | A1 (verified) |
+| Touch (resistive) | XM | A2 (verified) |
+| Touch (resistive) | YM | D7 (verified) |
 | microSD | CS | D10 (unverified — check board silkscreen) |
 | microSD | MOSI | D11 (hardware SPI) |
 | microSD | MISO | D12 (hardware SPI) |
 | microSD | SCK | D13 (hardware SPI) |
 | Backlight (LED) | LED+ | tied to 5V/3.3V on the shield, no MCU pin by default |
 
-Notice touch pins XP/YM alias LCD data-bus lines D8/D9, and YP/XM alias LCD
-control lines CS/RS. This is intentional on this class of shield: the touch
+Notice touch pins XP/YM alias LCD data-bus lines D6/D7, and YP/XM alias LCD
+control lines WR/RS. This is intentional on this class of shield: the touch
 panel is read by re-purposing those same pins as analog inputs, then
 restoring them to LCD-bus outputs afterward. **The LCD cannot be written to
 and the touch panel read at the same instant.**
@@ -48,14 +52,15 @@ and the touch panel read at the same instant.**
 graph LR
     subgraph UNO["Arduino UNO"]
         A0["A0 (RD)"]
-        A1["A1 (WR)"]
-        A2["A2 (RS/CD)"]
+        A1["A1 (WR / touch YP)"]
+        A2["A2 (RS/CD / touch XM)"]
         A3["A3 (CS)"]
         A4["A4 (RESET)"]
         A5["A5 (spare)"]
-        D2_7["D2-D7 (LCD bus)"]
-        D8["D8 (LCD bus / touch XP)"]
-        D9["D9 (LCD bus / touch YM)"]
+        D2_5["D2-D5 (LCD bus)"]
+        D6["D6 (LCD bus / touch XP)"]
+        D7["D7 (LCD bus / touch YM)"]
+        D8_9["D8-D9 (LCD bus)"]
         D10_13["D10-D13 (SD: CS/MOSI/MISO/SCK)"]
     end
 
@@ -71,14 +76,15 @@ graph LR
     A2 --- LCD
     A3 --- LCD
     A4 --- LCD
-    D2_7 --- LCD
-    D8 --- LCD
-    D9 --- LCD
+    D2_5 --- LCD
+    D6 --- LCD
+    D7 --- LCD
+    D8_9 --- LCD
 
-    A3 -.shared.-> TOUCH
+    A1 -.shared.-> TOUCH
     A2 -.shared.-> TOUCH
-    D8 -.shared.-> TOUCH
-    D9 -.shared.-> TOUCH
+    D6 -.shared.-> TOUCH
+    D7 -.shared.-> TOUCH
 
     D10_13 --- SD
 

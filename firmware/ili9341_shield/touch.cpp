@@ -3,10 +3,12 @@
 #include <TouchScreen.h>
 
 namespace {
-constexpr uint8_t kPinYP = A3;
+// Verified on the physical board with MCUFRIEND_kbv's diagnose_Touchpins
+// example - differs from the wiring assumed in earlier docs/examples.
+constexpr uint8_t kPinYP = A1;
 constexpr uint8_t kPinXM = A2;
-constexpr uint8_t kPinYM = 9;
-constexpr uint8_t kPinXP = 8;
+constexpr uint8_t kPinYM = 7;
+constexpr uint8_t kPinXP = 6;
 
 // Raw ADC calibration range - adjust per physical panel if touch feels off.
 constexpr int16_t kRawMinX = 150;
@@ -14,8 +16,10 @@ constexpr int16_t kRawMaxX = 920;
 constexpr int16_t kRawMinY = 120;
 constexpr int16_t kRawMaxY = 940;
 
+// Verified on the physical board: untouched reads z=0, real touches ranged
+// roughly 400-3600 (much higher than the commonly-cited ~1000 ceiling).
 constexpr int16_t kMinPressure = 10;
-constexpr int16_t kMaxPressure = 1000;
+constexpr int16_t kMaxPressure = 4000;
 
 TouchScreen ts(kPinXP, kPinYP, kPinXM, kPinYM, 300);
 } // namespace

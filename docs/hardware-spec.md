@@ -35,10 +35,15 @@ LCD driver expects) before issuing the next LCD write.
 
 ## Note on pin verification
 
-The exact pin map below was cross-checked against two independent sources
-(a wiring writeup for this shield class, and the `MCUFRIEND_kbv` library,
-which is purpose-built for this exact shield family) and matched exactly.
-It has **not** been verified against this specific physical board with a
-multimeter. Re-check against the board's silkscreen/schematic during
-bring-up if the display or touch does not behave as expected — see
-`ICD.md`.
+The LCD control/data pin map was cross-checked against two independent
+sources (a wiring writeup for this shield class, and the `MCUFRIEND_kbv`
+library, which is purpose-built for this exact shield family) and matched
+exactly; it has not been individually measured on this physical board.
+
+The touch panel pins were initially assumed from the same sources and
+turned out to be **wrong** for this physical board (touch did not respond
+at all). They were corrected by running `MCUFRIEND_kbv`'s built-in
+`diagnose_Touchpins` example, which auto-probes the pins by testing pull-up
+resistance — see `ICD.md` for the verified values and the resulting code
+changes. If the display or backlight behaves unexpectedly, re-check those
+pins the same way rather than trusting documentation alone.
