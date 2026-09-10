@@ -4,6 +4,10 @@
 MCUFRIEND_kbv tft;
 
 void displayInit() {
+  // Hardware-reset the panel first: an avrdude upload only resets the
+  // ATmega, not the LCD controller, so a prior sketch can leave it in a
+  // bad state that persists across re-flashing (see docs/known-issues.md).
+  tft.reset();
   uint16_t id = tft.readID();
   if (id == 0xD3D3) {
     // readID() failed to talk to the panel; force the expected driver.

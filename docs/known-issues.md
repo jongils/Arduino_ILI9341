@@ -1,21 +1,49 @@
 # Known Issues
 
-## Display can get stuck garbled after certain sketches - power-cycle to recover
+## Display can come up garbled after re-flashing - needs a long power-off, not just a reset
 
-While debugging the touch issue below, uploading
-`MCUFRIEND_kbv/examples/TouchScreen_Calibr_native` left the panel showing
-garbled/corrupted text. Re-flashing other sketches afterward (including
-the known-good `firmware/ili9341_shield`) did **not** clear it - the
-screen stayed corrupted through several `avrdude` uploads. A full power
-cycle (unplug/replug USB) fixed it immediately.
+**Status:** works around with a manual power cycle; not fixable from
+firmware as far as we could tell.
 
-Takeaway: `avrdude`'s upload reset only resets the ATmega328P (a brief
-pulse on the UNO's own RESET pin) - it does not power-cycle the shield,
-so it can't recover the ILI9341 panel if a prior sketch left the
-controller's internal state (e.g. partially-written display RAM or a
-register write it didn't expect) in a bad way. If the screen looks wrong
-after flashing a new sketch and re-uploading doesn't fix it, power-cycle
-the whole board before assuming the new firmware is broken.
+### Symptom
+
+After uploading a new sketch (this reproduced with several different
+sketches, not just one), the panel sometimes comes up showing garbled
+text/extra lines instead of the expected screen. Re-uploading again over
+`avrdude` does not fix it. A quick unplug/replug of the USB cable does
+not reliably fix it either. What **does** fix it is disconnecting power
+for an extended period (tens of seconds), then reconnecting.
+
+### What was tried
+
+- Added an explicit `tft.reset()` call (which toggles the panel's
+  hardware RESET line, `A4`) at the start of `displayInit()` before
+  `readID()`/`begin()`, on the theory that `avrdude`'s upload-time reset
+  only resets the ATmega328P, not the LCD controller. This did **not**
+  fix it — the garbled screen still occurred after a plain re-upload,
+  reset-call included.
+- Confirmed `MCUFRIEND_kbv::reset()` already holds the reset pulse and
+  waits (~50-100ms) before proceeding, i.e. the reset pulse itself is
+  not too short.
+
+### Leading hypothesis (unconfirmed)
+
+Since a *logic-level* reset (the RESET pin, or the ATmega reset that
+`avrdude` triggers) doesn't fix it, but fully removing power for a while
+does, this looks like an analog/power-rail issue rather than a digital
+one - e.g. a bulk capacitor feeding the panel's internal bias/boost
+circuitry (common on cheap TFT panels for generating the LCD glass drive
+voltage or backlight boost) that needs to fully discharge before the
+panel's own power-on sequence behaves correctly. The RESET pin only
+resets digital register state, not that kind of analog supply. This
+would mean firmware cannot reliably force a clean re-init after a
+software-only reset; only removing power resolves it.
+
+### Practical takeaway
+
+If the screen looks wrong after flashing new firmware, don't waste time
+re-uploading or adding more reset calls - disconnect power for a good
+while (not just a quick unplug/replug) and reconnect.
 
 ## Touch input does not register while the LCD is active
 

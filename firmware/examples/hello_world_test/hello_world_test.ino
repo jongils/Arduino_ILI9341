@@ -10,6 +10,7 @@ MCUFRIEND_kbv tft;
 void setup() {
   Serial.begin(9600);
 
+  tft.reset(); // hardware-reset the panel; avrdude only resets the ATmega
   uint16_t id = tft.readID();
   Serial.print(F("Driver ID: 0x"));
   Serial.println(id, HEX);
