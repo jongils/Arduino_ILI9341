@@ -1,0 +1,34 @@
+#include "display.h"
+#include <Adafruit_GFX.h>
+
+MCUFRIEND_kbv tft;
+
+void displayInit() {
+  uint16_t id = tft.readID();
+  if (id == 0xD3D3) {
+    // readID() failed to talk to the panel; force the expected driver.
+    id = 0x9341;
+  }
+  tft.begin(id);
+  tft.setRotation(1);
+  tft.fillScreen(TFT_BLACK);
+}
+
+void displayDrawDemoScreen() {
+  tft.fillScreen(TFT_BLACK);
+
+  tft.setTextColor(TFT_WHITE);
+  tft.setTextSize(2);
+  tft.setCursor(10, 10);
+  tft.println(F("ILI9341 Shield"));
+
+  tft.drawRect(10, 40, 100, 60, TFT_CYAN);
+  tft.fillCircle(160, 70, 25, TFT_MAGENTA);
+
+  for (int16_t x = 0; x < tft.width(); x += 20) {
+    tft.drawFastVLine(x, 120, tft.height() - 120, TFT_DARKGREY);
+  }
+  for (int16_t y = 120; y < tft.height(); y += 20) {
+    tft.drawFastHLine(0, y, tft.width(), TFT_DARKGREY);
+  }
+}
