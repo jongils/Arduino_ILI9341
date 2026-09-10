@@ -1,5 +1,22 @@
 # Known Issues
 
+## Display can get stuck garbled after certain sketches - power-cycle to recover
+
+While debugging the touch issue below, uploading
+`MCUFRIEND_kbv/examples/TouchScreen_Calibr_native` left the panel showing
+garbled/corrupted text. Re-flashing other sketches afterward (including
+the known-good `firmware/ili9341_shield`) did **not** clear it - the
+screen stayed corrupted through several `avrdude` uploads. A full power
+cycle (unplug/replug USB) fixed it immediately.
+
+Takeaway: `avrdude`'s upload reset only resets the ATmega328P (a brief
+pulse on the UNO's own RESET pin) - it does not power-cycle the shield,
+so it can't recover the ILI9341 panel if a prior sketch left the
+controller's internal state (e.g. partially-written display RAM or a
+register write it didn't expect) in a bad way. If the screen looks wrong
+after flashing a new sketch and re-uploading doesn't fix it, power-cycle
+the whole board before assuming the new firmware is broken.
+
 ## Touch input does not register while the LCD is active
 
 **Status:** unresolved, deferred. Display and backlight ON/OFF work
