@@ -22,12 +22,13 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
   보정 완료(`paint_touch_demo` 기준).
 - 페인트 데모 기능: 좌측 세로 팔레트, 선택된 색상 굵은 테두리 표시,
   검정 지우개 — 모두 `firmware/examples/paint_touch_demo`에서 확인됨.
-- 백라이트 ON/OFF: 코드는 준비됨 (하드웨어 개조 후 실제 작동, `docs/ICD.md` 참고).
-- **할 일**: `firmware/ili9341_shield`에 `paint_touch_demo`와 동일한
-  수정(가로 방향, 보정된 터치 좌표)을 코드에는 반영했으나, 보드가
-  연결되지 않은 상태라 **아직 실제 하드웨어로 테스트하지 못함** — 다음
-  세션에서 업로드 후 확인 필요. 화면 가장자리의 미세한 깜빡임 문제도
-  `firmware/ili9341_shield`에서만 나타나는 미해결 이슈로 남아있음.
+- 백라이트 ON/OFF: 소프트웨어(터치→토글 로직) 정상 동작 확인됨. 물리적
+  배선이 없어 실제 백라이트는 안 켜지고 꺼짐 — 하드웨어 개조 필요
+  (`docs/ICD.md` 참고), 이는 예상된 동작.
+- `firmware/ili9341_shield`: **실제 하드웨어로 검증 완료** — 가로 방향
+  화면, 정확한 터치, 백라이트 버튼 토글 모두 정상 동작 확인.
+- **남은 이슈**: 화면 가장자리의 미세한 깜빡임이 `firmware/ili9341_shield`
+  에서만 나타나며 원인 미확인 (핵심 기능에는 영향 없음).
 - 자세한 조사 과정: `docs/known-issues.md`
 
 ### 하드웨어
@@ -89,13 +90,16 @@ touch input (see **Status** below).
 - Paint demo features: vertical left-side palette, a bold border on the
   selected color, a black eraser - all confirmed in
   `firmware/examples/paint_touch_demo`.
-- Backlight ON/OFF: code is ready (works after the hardware modification
-  - see `docs/ICD.md`).
-- **TODO**: `firmware/ili9341_shield`'s code has been updated to match
-  `paint_touch_demo` (landscape orientation, calibrated touch), but the
-  board was disconnected so it hasn't been **tested on real hardware
-  yet** - upload and verify next session. A minor screen-edge flicker
-  also remains unresolved, but only in `firmware/ili9341_shield`.
+- Backlight ON/OFF: software (touch-triggered toggle logic) confirmed
+  working. The physical backlight itself stays on regardless, since it's
+  not wired to the MCU yet - a hardware modification is required (see
+  `docs/ICD.md`); this is expected, not a bug.
+- `firmware/ili9341_shield`: **verified on real hardware** - landscape
+  display, accurate touch, and the backlight toggle button all confirmed
+  working.
+- **Remaining issue**: a very thin flickering line at the screen edge
+  still appears only in `firmware/ili9341_shield`, root cause unknown
+  (doesn't affect core functionality).
 - Full investigation: `docs/known-issues.md`
 
 ### Hardware

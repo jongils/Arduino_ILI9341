@@ -10,3 +10,7 @@ build/
 
 # OS
 .DS_Store
+
+# Manufacturer reference material (kept locally, not redistributed via git)
+docs/*.zip
+docs/*.pdf

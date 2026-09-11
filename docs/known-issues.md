@@ -22,12 +22,12 @@
 - **완전히 동작 확인됨**: `firmware/examples/paint_touch_demo` — 좌측
   세로 팔레트, 선택된 스와치 굵은 테두리 표시, 검정 지우개, 정확한 터치
   좌표. 이게 이 프로젝트의 검증된 최종 아키텍처입니다.
-- **할 일 (코드는 반영됨, 하드웨어 테스트 필요)**: `firmware/ili9341_shield`
-  의 `display.cpp`/`touch.cpp`에 `paint_touch_demo`와 동일한 수정
-  (가로 방향 `MADCTL=0x28`, 실측 터치 보정값)을 적용했습니다. 다만
-  적용 시점에 보드가 USB로 연결되어 있지 않아 **실제 하드웨어로
-  업로드/확인하지 못했습니다** — 다음 세션에서 보드를 연결한 뒤
-  업로드해서 화면 방향/터치가 `paint_touch_demo`와 동일하게 정상
+- **`firmware/ili9341_shield` 실제 하드웨어 검증 완료**:
+  `display.cpp`/`touch.cpp`에 `paint_touch_demo`와 동일한 수정
+  (가로 방향 `MADCTL=0x28`, 실측 터치 보정값)을 적용한 뒤, 보드를
+  연결해서 업로드/확인했습니다 — 화면 방향, 터치 좌표, 백라이트 토글
+  버튼 로직 모두 정상 동작 확인. 백라이트 자체는 하드웨어 배선이 없어
+  물리적으로는 안 켜지고 꺼짐(예상된 동작, 개조 필요).
   동작하는지 확인이 필요합니다.
 - **미해결 자잘한 이슈**: `firmware/ili9341_shield`(격자무늬 + 백라이트
   버튼 포함)에서는 화면 가장자리에 아주 얇은 깜빡임이 있었으나,
@@ -309,13 +309,14 @@
   vertical left-side palette, a bold border on the selected swatch, a
   black eraser, and accurate touch coordinates. This is the project's
   validated final architecture.
-- **TODO (code applied, needs hardware verification)**:
-  `firmware/ili9341_shield`'s `display.cpp`/`touch.cpp` have been updated
-  with the same fix as `paint_touch_demo` (landscape `MADCTL=0x28`,
-  measured touch calibration). The board was disconnected from USB at
-  the time, so this has **not been uploaded/verified on real hardware
-  yet** - next session, connect the board and confirm the orientation
-  and touch behave the same as `paint_touch_demo`.
+- **`firmware/ili9341_shield` verified on real hardware**:
+  `display.cpp`/`touch.cpp` were updated with the same fix as
+  `paint_touch_demo` (landscape `MADCTL=0x28`, measured touch
+  calibration), then uploaded and checked on the connected board -
+  display orientation, touch coordinates, and the backlight toggle
+  button logic all confirmed working. The backlight itself stays
+  physically on/off regardless since it isn't wired to the MCU yet
+  (expected - needs the hardware modification, see the section below).
 - **Remaining minor issue**: `firmware/ili9341_shield` (which includes the
   grid pattern and backlight button) showed a very thin flickering line
   at the screen edge, but `paint_touch_demo` (same driver, no grid/button)
