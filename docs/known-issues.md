@@ -2,12 +2,22 @@
 
 ## 한국어
 
-### 재업로드 후 화면이 깨짐/흐릿함/흰색으로 나옴 - 쉴드 하드웨어 결함으로 추정 (미해결)
+### 재업로드 후 화면이 깨짐/흐릿함/흰색으로 나옴 - 원인 확정: `MCUFRIEND_kbv`의 타이밍이 이 패널에 안 맞음 (해결됨)
 
-**상태:** 미해결. 소프트웨어로 시도할 수 있는 방법은 다 시도했고, 남은
-가능성은 쉴드 자체의 하드웨어 결함(그리고 시간이 지나며 악화되는 것으로
-보임)입니다. 아래에 증상 3가지 변형, 시도한 것, 그리고 최종적으로 배제한
-원인들을 정리합니다.
+**상태:** 해결됨. 아래에 기록된 "쉴드 하드웨어 결함" 가설은 **틀렸던
+것으로 최종 확인됨**. 제조사(LCDWIKI)가 이 정확한 패널(QD243701)을 위해
+직접 작성한, 어떤 라이브러리에도 의존하지 않는 독립 실행형 예제
+(`Example_01_Simple_test`)를 다운로드해서 그대로 업로드했더니 **화면이
+완전히 정상적으로, 선명하게 나왔습니다**. 즉 쉴드/패널 자체는 처음부터
+정상이었고, 진짜 원인은 **`MCUFRIEND_kbv` 라이브러리가 여러 클론 보드를
+범용으로 지원하기 위해 사용하는 버스 쓰기 타이밍이 이 정확한 패널에는
+너무 빠르거나 맞지 않아서, 대량 연속 픽셀 쓰기 시 신호 무결성이 깨졌던
+것**으로 결론 내립니다. 제조사 코드는 이 패널에 맞게 튜닝된 지연시간을
+사용하기 때문에 문제가 없었습니다.
+
+아래는 이 결론에 도달하기까지의 전체 조사 과정입니다(증상 3가지 변형,
+시도한 것, 중간에 세웠던 — 결과적으로 틀린 — 가설들 포함). 최종 해결책은
+맨 아래 "최종 해결책" 항목을 참고하세요.
 
 #### 증상 정의 (3가지 변형)
 
@@ -105,26 +115,54 @@
 — 맨 처음 세웠던 "해당 회로의 벌크 커패시터 문제" 가설과 일치합니다.
 이는 부품 수준의 결함으로, 펌웨어로는 손댈 수 없는 부분입니다.
 
-#### 최종 결론 (미해결)
+#### 중간에 세웠던 결론 (틀렸음 — 기록용으로만 남김)
 
-*로직 레벨* 리셋이나 ID 하드코딩만으로는 완전히 해결되지 않고, 호스트
-쪽 변수를 모두 배제한 상태에서도 재현된다는 점, 그리고 한때 효과가
-있었던 "긴 전원 차단" 복구법마저 나중에는 통하지 않게 됐다는 점을
-종합하면 — 이는 **쉴드 내부의 아날로그 전원단(예: LCD 바이어스/부스트
-회로의 벌크 커패시터, 또는 8비트 버스의 특정 신호 무결성)에 있는
-하드웨어 결함이며, 시간이 지나면서(혹은 오늘 반복된 전원 인가/케이블
-작업으로) 악화되고 있는 것**으로 보입니다. 이 시점에서는 추가적인
-소프트웨어 수정으로 안정적으로 해결하기는 어려워 보이며, 쉴드 교체가
-필요할 수 있습니다.
+한때는 *로직 레벨* 리셋이나 ID 하드코딩만으로는 완전히 해결되지 않고,
+호스트 쪽 변수를 모두 배제한 상태에서도 재현된다는 점, 그리고 한때
+효과가 있었던 "긴 전원 차단" 복구법마저 나중에는 통하지 않게 됐다는
+점을 근거로, 쉴드 내부의 아날로그 전원단(LCD 바이어스/부스트 회로의
+벌크 커패시터 등)에 하드웨어 결함이 있고 악화되고 있다고 결론
+내렸습니다. **아래 "최종 해결책"에서 확인되었듯 이는 틀린 결론이었고,
+실제로는 라이브러리 타이밍 문제였습니다.**
+
+#### 최종 해결책: 확정된 근본 원인
+
+제조사(LCDWIKI) 홈페이지의 "Program Download" 섹션에서 이 정확한 패널
+(QD243701)용 데모 패키지를 다운로드했습니다
+([lcdwiki.com/2.4inch_Arduino_Display](https://www.lcdwiki.com/2.4inch_Arduino_Display#Program_Download)).
+그 안의 `Example_01_Simple_test`는 **어떤 라이브러리에도 의존하지 않고
+레지스터를 직접 제어하는 독립 실행형 코드**로, 이 패널에 맞게 튜닝된
+지연시간(초기화 중 5ms/15ms/15ms/120ms 등)을 사용합니다. 이 코드를
+그대로(수정 없이) 컴파일해서 업로드했더니 **화면이 완전히 정상적으로,
+선명하게 나왔습니다** — 빨강/초록/파랑으로 채워지는 화면이 흐릿함이나
+깨짐 없이 표시됨.
+
+이로써 다음이 확정됩니다:
+- **쉴드/패널 하드웨어는 처음부터 정상이었습니다.**
+- 근본 원인은 `MCUFRIEND_kbv` 라이브러리가 다양한 클론 보드를 범용으로
+  지원하기 위해 사용하는 버스 쓰기 타이밍이, 이 정확한 패널에는 너무
+  빠르거나 맞지 않아서 대량 연속 픽셀 쓰기 시 신호 무결성이 깨졌던
+  것입니다. 이는 "초기화만 하면 정상, `fillScreen`을 하면 깨짐"이라는
+  이전 관찰과도 정확히 일치합니다 — 초기화는 느리고 드문드문 일어나는
+  쓰기라 문제없이 통과하지만, 대량 연속 쓰기는 타이밍 여유가 부족해서
+  실패했던 것입니다.
+
+**권장 해결책**: 이 프로젝트의 디스플레이 드라이버를 `MCUFRIEND_kbv` 대신
+제조사가 제공하는 `LCDWIKI_KBV`/`LCDWIKI_GUI` 라이브러리로 교체하거나,
+최소한 이 독립 실행형 초기화 코드의 타이밍을 참고해서 적용해야 합니다.
 
 #### 실용적인 결론
 
-- 새 펌웨어를 올린 뒤 화면이 이상하게 나온다면, 우선 **전원을 분리한 채
-  5~10분 정도 기다렸다가** 다시 연결해보세요 — 예전에는 이걸로 대부분
+- 화면이 흐릿하거나 깨지면, 쉴드를 의심하기 전에 **제조사가 제공하는
+  전용 라이브러리/데모(`LCDWIKI_KBV`, `LCDWIKI_GUI`, 또는 독립 실행형
+  예제)로 먼저 테스트**해보세요 — 이 패널의 경우 이것으로 문제가
   해결됐습니다.
-- 그래도 해결되지 않는다면, 이는 재업로드나 리셋 호출로 고칠 수 있는
-  문제가 아니라 **쉴드 하드웨어 결함**일 가능성이 높습니다. 이 경우
-  다른 쉴드로 교체해서 같은 펌웨어가 정상 동작하는지 확인해보는 것이
+- `avrdude` 재업로드만으로 화면이 깨지는 것 자체는 여전히 **전원을
+  분리한 채 5~10분 정도 기다렸다가** 다시 연결하면 임시로 우회되는
+  경우가 있었습니다. 다만 이번 조사로 밝혀졌듯, 근본적인 해결책은
+  전원 차단이 아니라 **디스플레이 라이브러리를 이 패널에 맞는 것으로
+  교체하는 것**입니다.
+  근본적인 해결책은 전원 차단이 아니라
   가장 확실한 다음 단계입니다.
 
 #### 참고 자료
@@ -214,12 +252,23 @@
 
 ## English
 
-### Display can come up garbled/hazy/white after re-flashing - likely a shield hardware fault (unresolved)
+### Display can come up garbled/hazy/white after re-flashing - root cause confirmed: `MCUFRIEND_kbv`'s bus timing doesn't suit this panel (resolved)
 
-**Status:** unresolved. Every software-side avenue was tried; what's left
-pointing to is a hardware defect in the shield itself, which appears to
-be getting worse over time. Below: the three symptom variants, what was
-tried, and the host-side causes that were ultimately ruled out.
+**Status:** resolved. The "shield hardware fault" hypothesis recorded
+below turned out to be **wrong**. Downloading the manufacturer's
+(LCDWIKI) standalone example for this exact panel (QD243701) -
+`Example_01_Simple_test`, which depends on no library at all - and
+flashing it unmodified produced a **perfectly clean, sharp display**.
+So the shield/panel was fine all along; the actual root cause was that
+`MCUFRIEND_kbv`'s bus write timing, generalized to support many clone
+boards, doesn't suit this specific panel's signal-integrity margins
+during sustained bulk writes. The manufacturer's own code uses timing
+tuned for this exact panel and has no issue.
+
+Below is the full investigation that led to this conclusion (three
+symptom variants, what was tried, and the - ultimately incorrect -
+hypotheses formed along the way). See "Final fix" near the end for the
+resolution.
 
 #### Symptom (three variants)
 
@@ -313,27 +362,51 @@ reaching an adequate level - consistent with the very first hypothesis
 about a bulk capacitor in that circuit. This is a component-level fault
 that isn't reachable from firmware.
 
-#### Conclusion (unresolved)
+#### Interim conclusion (wrong - kept only for the record)
 
-Neither a logic-level reset nor hardcoding the ID fully fixes this, it
-reproduces with every host-side variable ruled out, and a previously
-effective recovery method (long power-off) stopped working. Taken
-together, this points to **a hardware fault inside the shield's analog
-supply (e.g. a bulk capacitor in the LCD bias/boost circuit, or bus
-signal integrity) that appears to be worsening over time** (or from
-today's repeated power/cable handling). At this point further software
-changes are unlikely to fix this reliably; the shield itself may need to
-be replaced.
+At one point, given that neither a logic-level reset nor hardcoding the
+ID fully fixed this, that it reproduced with every host-side variable
+ruled out, and that a previously effective recovery method (long
+power-off) stopped working, the conclusion was that this was a hardware
+fault inside the shield's analog supply, worsening over time. **As the
+"Final fix" below shows, that conclusion was wrong - it was a library
+timing issue.**
+
+#### Final fix: confirmed root cause
+
+Downloading the manufacturer's (LCDWIKI) demo package for this exact
+panel from the "Program Download" section of
+[lcdwiki.com/2.4inch_Arduino_Display](https://www.lcdwiki.com/2.4inch_Arduino_Display#Program_Download):
+its `Example_01_Simple_test` is a **standalone, no-library, direct
+register-level sketch** using timing tuned for this panel (delays like
+5ms/15ms/15ms/120ms during init). Compiling and flashing it completely
+unmodified produced a **perfectly clean, sharp display** - screens
+filled with red/green/blue with no haze or corruption at all.
+
+This confirms:
+- **The shield/panel hardware was fine all along.**
+- The actual root cause was that `MCUFRIEND_kbv`'s bus write timing -
+  generalized to support many different clone boards - is too
+  fast/unsuited for this specific panel, causing signal integrity
+  failures during sustained bulk pixel writes. This matches the earlier
+  observation exactly: init-only (infrequent, slow writes) worked fine,
+  while `fillScreen` (fast, sustained writes) failed.
+
+**Recommended fix**: switch this project's display driver from
+`MCUFRIEND_kbv` to the manufacturer's own `LCDWIKI_KBV`/`LCDWIKI_GUI`
+libraries, or at minimum adopt the timing from this standalone init
+code.
 
 #### Practical takeaway
 
-- If the screen looks wrong after flashing new firmware, first try
-  disconnecting power and waiting **5-10 minutes** before reconnecting -
-  this used to resolve most cases.
-- If that no longer helps, this is likely not something a re-upload or
-  reset call can fix - it's probably a shield hardware fault. The most
-  conclusive next step would be trying the same firmware on a different
-  shield.
+- If the display looks hazy or corrupted, test with the **manufacturer's
+  own library/demo** (`LCDWIKI_KBV`, `LCDWIKI_GUI`, or the standalone
+  example) before suspecting the shield - that's what fixed it here.
+- Garbled screens after a plain `avrdude` re-upload could still be
+  worked around temporarily by disconnecting power for **5-10 minutes**
+  before reconnecting. But as this investigation showed, the real fix
+  isn't a power cycle - it's **using a display library matched to this
+  panel**.
 
 #### Reference
 

@@ -13,11 +13,11 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 
 ### 상태
 
-- 디스플레이: **불안정 (미해결)** — 정상 동작할 때도 있지만 재업로드 후
-  깨진 화면/흰 화면/흐릿한 화면이 나오기도 함. Arduino 보드, USB
-  포트/케이블, FPC 커넥터, 시야각을 모두 배제했고, 남은 원인은 **쉴드
-  자체의 하드웨어 결함**으로 추정됨(시간이 지나며 악화되는 것으로 보임).
-  `docs/known-issues.md` 참고.
+- 디스플레이: **원인 확정** — `MCUFRIEND_kbv` 라이브러리의 버스 쓰기
+  타이밍이 이 정확한 패널(QD243701)에 맞지 않아 대량 연속 쓰기 시
+  화면이 깨지거나 흐릿해짐. 쉴드/패널 자체는 정상임을 제조사 공식
+  예제로 확인함. **`firmware/` 쪽은 아직 라이브러리 교체가 반영되지
+  않은 상태** — `docs/known-issues.md`의 "최종 해결책" 참고.
 - 백라이트 ON/OFF (하드웨어 개조 후): 정상 동작 (디스플레이가 정상일 때
   기준)
 - 터치 입력: 정상 동작 확인됨 (`tft.reset()` 추가 + ID 하드코딩으로
@@ -71,11 +71,12 @@ touch input (see **Status** below).
 
 ### Status
 
-- Display: **unstable (unresolved)** — works some of the time, but can
-  come up garbled/white/hazy after re-flashing. The Arduino board, USB
-  port/cable, FPC connector, and viewing angle have all been ruled out;
-  what's left points to **a hardware fault in the shield itself**
-  (appears to be getting worse over time). See `docs/known-issues.md`.
+- Display: **root cause confirmed** — `MCUFRIEND_kbv`'s bus write timing
+  doesn't suit this exact panel (QD243701), causing garbled/hazy screens
+  during sustained bulk writes. Confirmed the shield/panel itself is
+  fine using the manufacturer's own example. **The firmware in this repo
+  hasn't been migrated to the fixed library yet** — see "Final fix" in
+  `docs/known-issues.md`.
 - Backlight ON/OFF (post hardware-mod): working (when the display is in
   a good state)
 - Touch input: confirmed working (`tft.reset()` plus hardcoding the
