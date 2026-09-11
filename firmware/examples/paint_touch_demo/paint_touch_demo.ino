@@ -58,6 +58,8 @@ void setup() {
 
   tft.reset(); // hardware-reset the panel; avrdude only resets the ATmega
   uint16_t id = tft.readID();
+  Serial.print(F("Driver ID: 0x"));
+  Serial.println(id, HEX);
   tft.begin(id);
   tft.setRotation(1);
   tft.fillScreen(TFT_BLACK);
