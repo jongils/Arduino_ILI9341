@@ -80,9 +80,30 @@
 - **FPC(연성 케이블) 커넥터 점검** → 육안상 이상 없음, 재장착해도 동일.
 - **시야각을 바꿔가며 확인** → 각도와 무관하게 동일하게 흐릿함(TN 패널의
   좁은 시야각 문제가 아님).
+- **아두이노 보드에 외부 전원을 추가로 연결** → 동일한 증상. 다만 이걸로
+  전원 원인을 완전히 배제할 수는 없습니다 — 쉴드는 어차피 아두이노
+  보드 위의 5V 레귤레이터를 거쳐서 전원을 받으므로, 쉴드 자체(LCD
+  드라이버 근처)의 국소적인 전원/디커플링 문제라면 아두이노 입력
+  전원을 아무리 튼튼하게 해도 해결되지 않습니다.
 
 즉 Arduino 보드, USB 케이블/포트, FPC 연결, 시야각은 모두 원인에서
 배제되었고, 남은 공통 변수는 **쉴드(TFT 패널) 자체**뿐입니다.
+
+#### 색상 순환 테스트: 데이터 손상이 아니라 바이어스/VCOM 전압 문제로 좁혀짐
+
+화면 전체를 여러 색(검정, 흰색, 빨강, 초록, 파랑, 시안, 마젠타, 노랑,
+5초 간격)으로 순차적으로 채워본 결과: **색상은 매번 정확히 바뀌지만,
+항상 밝은 흰색이 섞여서 어떤 색도 온전한 채도/대비로 표현되지 않았습니다.**
+
+이는 데이터/버스 손상과는 확연히 다른 패턴입니다 — 버스가 손상됐다면
+엉뚱한 색이나 노이즈, 뒤섞인 패턴이 나와야 하는데, **어떤 색을
+표시하든 일관되게 흰색이 덮이는 것**은 그런 것과 다릅니다. 표시하려는
+색과 무관하게 균일한 흰색 편향이 나타나는 것은, LCD 유리가 어떤
+상태에서도 백라이트를 완전히 차단하지 못하고 있다는 신호이며, 이는
+패널 내부의 바이어스/VCOM 생성 회로(액정층을 구동하는 전압을 만드는
+승압/전하펌프 회로)가 충분한 전압에 도달하지 못하고 있음을 가리킵니다
+— 맨 처음 세웠던 "해당 회로의 벌크 커패시터 문제" 가설과 일치합니다.
+이는 부품 수준의 결함으로, 펌웨어로는 손댈 수 없는 부분입니다.
 
 #### 최종 결론 (미해결)
 
@@ -252,10 +273,34 @@ time; the same symptom reproduced every time:
   reseating it made no difference.
 - **Checked from multiple viewing angles** → equally hazy regardless of
   angle (not a narrow-viewing-angle TN panel artifact).
+- **Added external power directly to the Arduino board** (not just USB)
+  → same symptom. Note this doesn't fully rule out a power-related
+  cause: the shield is powered through the Arduino's own onboard 5V
+  regulator either way, so a *local* power/decoupling issue on the
+  shield itself (near the LCD driver) wouldn't be fixed by a more
+  robust upstream supply to the Arduino.
 
 That rules out the Arduino board, USB cable/port, FPC connection, and
 viewing angle. The only remaining common factor is **the shield (TFT
 panel) itself**.
+
+#### Color-cycle test: pinpoints a bias/VCOM voltage issue, not bus corruption
+
+Filling the screen with a sequence of different colors (black, white,
+red, green, blue, cyan, magenta, yellow, one every 5s) showed: **the
+color does change each time, but a bright white is always mixed in on
+top, so no color renders at full, accurate saturation/contrast.**
+
+This is an important distinction from data/bus corruption, which would
+be expected to produce wrong colors, noise, or scrambled patterns - not
+a *consistent white wash over every color*. A uniform white bias
+regardless of the color being driven is the signature of the LCD glass
+not being able to fully block backlight in any state, which points at
+the panel's internal bias/VCOM generation (the boost/charge-pump circuit
+that produces the drive voltages for the liquid crystal layer) not
+reaching an adequate level - consistent with the very first hypothesis
+about a bulk capacitor in that circuit. This is a component-level fault
+that isn't reachable from firmware.
 
 #### Conclusion (unresolved)
 

@@ -25,17 +25,26 @@ void setup() {
   tft.setRotation(0);
 }
 
-void loop() {
-  // Nothing to do - this is a one-shot bring-up test.
-  tft.fillScreen(TFT_BLACK);
-  //tft.setTextColor(TFT_WHITE);
-  //tft.setTextSize(2);
-  //tft.setCursor(10, 10);
-  //tft.println(F("Hello, ILI9341!"));
-  delay(1000); // small delay after reset
+// Color cycle test: fills the whole screen with one color every 5s to
+// check whether the corruption depends on color or is consistent.
+struct NamedColor {
+  const char *name;
+  uint16_t color;
+};
 
-  //tft.setTextSize(1);
-  //tft.setCursor(10, 40);
-  //tft.print(F("Driver ID: 0x"));
-  //tft.println(id, HEX);
+const NamedColor kColors[] = {
+    {"BLACK", TFT_BLACK},     {"WHITE", TFT_WHITE},
+    {"RED", TFT_RED},         {"GREEN", TFT_GREEN},
+    {"BLUE", TFT_BLUE},       {"CYAN", TFT_CYAN},
+    {"MAGENTA", TFT_MAGENTA}, {"YELLOW", TFT_YELLOW},
+};
+const uint8_t kColorCount = sizeof(kColors) / sizeof(kColors[0]);
+
+void loop() {
+  for (uint8_t i = 0; i < kColorCount; i++) {
+    Serial.print(F("fillScreen: "));
+    Serial.println(kColors[i].name);
+    tft.fillScreen(kColors[i].color);
+    delay(5000);
+  }
 }
