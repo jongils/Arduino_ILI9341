@@ -23,9 +23,10 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 - 페인트 데모 기능: 좌측 세로 팔레트, 선택된 색상 굵은 테두리 표시,
   검정 지우개 — 모두 `firmware/examples/paint_touch_demo`에서 확인됨.
 - 백라이트 ON/OFF: 코드는 준비됨 (하드웨어 개조 후 실제 작동, `docs/ICD.md` 참고).
-- **남은 작업**: `firmware/ili9341_shield`(통합 스타터 펌웨어)는 아직
-  이전 버전(세로 방향, 이전 터치 보정)이라 `paint_touch_demo`의 수정
-  사항을 반영해 업데이트가 필요함. 화면 가장자리의 미세한 깜빡임 문제도
+- **할 일**: `firmware/ili9341_shield`에 `paint_touch_demo`와 동일한
+  수정(가로 방향, 보정된 터치 좌표)을 코드에는 반영했으나, 보드가
+  연결되지 않은 상태라 **아직 실제 하드웨어로 테스트하지 못함** — 다음
+  세션에서 업로드 후 확인 필요. 화면 가장자리의 미세한 깜빡임 문제도
   `firmware/ili9341_shield`에서만 나타나는 미해결 이슈로 남아있음.
 - 자세한 조사 과정: `docs/known-issues.md`
 
@@ -90,11 +91,11 @@ touch input (see **Status** below).
   `firmware/examples/paint_touch_demo`.
 - Backlight ON/OFF: code is ready (works after the hardware modification
   - see `docs/ICD.md`).
-- **Remaining work**: `firmware/ili9341_shield` (the integrated starter
-  firmware) still has the old orientation (portrait) and old touch
-  calibration - it needs to be updated to match the fixes made in
-  `paint_touch_demo`. A minor screen-edge flicker also remains
-  unresolved, but only in `firmware/ili9341_shield`.
+- **TODO**: `firmware/ili9341_shield`'s code has been updated to match
+  `paint_touch_demo` (landscape orientation, calibrated touch), but the
+  board was disconnected so it hasn't been **tested on real hardware
+  yet** - upload and verify next session. A minor screen-edge flicker
+  also remains unresolved, but only in `firmware/ili9341_shield`.
 - Full investigation: `docs/known-issues.md`
 
 ### Hardware

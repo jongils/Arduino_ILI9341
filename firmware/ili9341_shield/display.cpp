@@ -10,8 +10,10 @@ constexpr uint8_t kPinCd = A2;
 constexpr uint8_t kPinCs = A3;
 constexpr uint8_t kPinReset = A4;
 
-constexpr int16_t kWidth = 240;
-constexpr int16_t kHeight = 320;
+// Landscape orientation (MADCTL 0x28 below) to match how the physical
+// board is actually viewed - see docs/known-issues.md.
+constexpr int16_t kWidth = 320;
+constexpr int16_t kHeight = 240;
 
 // Toggles WR by re-resolving the port/bitmask on every call instead of
 // caching a pointer (which is what both MCUFRIEND_kbv's and LCDWIKI_KBV's
@@ -121,7 +123,7 @@ void panelInit() {
   writeCommand(0xC7); // VCOM control 2
   writeParam(0x86);
   writeCommand(0x36); // memory access control
-  writeParam(0x48);
+  writeParam(0x28); // landscape (was 0x48/portrait) - see docs/known-issues.md
   writeCommand(0x3A); // pixel format
   writeParam(0x55);
   writeCommand(0xB1); // frame rate

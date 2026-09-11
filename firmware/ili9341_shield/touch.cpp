@@ -11,11 +11,14 @@ constexpr uint8_t kPinXM = A2;
 constexpr uint8_t kPinYM = 7;
 constexpr uint8_t kPinXP = 6;
 
-// Raw ADC calibration range - adjust per physical panel if touch feels off.
-constexpr int16_t kRawMinX = 150;
-constexpr int16_t kRawMaxX = 920;
-constexpr int16_t kRawMinY = 120;
-constexpr int16_t kRawMaxY = 940;
+// Raw ADC calibration, measured directly on this board by touching visible
+// corner markers (see docs/known-issues.md). The axes are swapped versus
+// what's typically assumed: raw X tracks the screen's vertical position,
+// and raw Y tracks the screen's horizontal position.
+constexpr int16_t kRawXTop = 927;    // raw X reading at the top edge (screen y=0)
+constexpr int16_t kRawXBottom = 200; // raw X reading at the bottom edge
+constexpr int16_t kRawYLeft = 948;   // raw Y reading at the left edge (screen x=0)
+constexpr int16_t kRawYRight = 199;  // raw Y reading at the right edge
 
 // Verified on the physical board: untouched reads z=0, real touches ranged
 // roughly 400-3600 (much higher than the commonly-cited ~1000 ceiling).
@@ -42,7 +45,7 @@ TouchPoint touchRead() {
   }
 
   point.valid = true;
-  point.x = map(raw.x, kRawMinX, kRawMaxX, displayWidth(), 0);
-  point.y = map(raw.y, kRawMinY, kRawMaxY, displayHeight(), 0);
+  point.x = map(raw.y, kRawYLeft, kRawYRight, 0, displayWidth());
+  point.y = map(raw.x, kRawXTop, kRawXBottom, 0, displayHeight());
   return point;
 }
