@@ -26,6 +26,12 @@
 | 터치 패널 | 4선식 저항막, 공유 아날로그 핀으로 읽음 (XPT2046 같은 별도 SPI 터치 컨트롤러 아님) |
 | 저장장치 | microSD 슬롯, SPI (UNO의 하드웨어 SPI 버스 사용) |
 | 백라이트 | LED 백라이트가 쉴드에서 기본적으로 5V/3.3V에 직결 — MCU 제어 핀 없음. 소프트웨어 ON/OFF를 하려면 하드웨어 개조 필요 (`ICD.md` 참고) |
+| 레벨시프터 | 온보드 5V/3.3V 레벨시프팅 IC 탑재 (제조사 페이지에서 확인) |
+| 패널 모델 | QD243701 (37핀) |
+
+제조사 페이지: [lcdwiki.com/2.4inch_Arduino_Display](https://www.lcdwiki.com/2.4inch_Arduino_Display#Program_Download) —
+데이터시트와 Altium 회로도 라이브러리 링크 포함. 화면 흐릿함/색상 문제에
+대한 조사와 결론은 [`known-issues.md`](known-issues.md) 참고.
 
 ### 알려진 제약: 핀 공유
 
@@ -76,6 +82,13 @@ digital and analog headers — no loose wiring required for display/touch.
 | Touch panel | 4-wire resistive, read via shared analog pins (not a separate SPI touch controller such as XPT2046) |
 | Storage | microSD slot, SPI (uses the UNO's hardware SPI bus) |
 | Backlight | LED backlight wired directly to 5V/3.3V on the shield by default — no MCU-controlled pin. Software ON/OFF requires a hardware modification (see `ICD.md`) |
+| Level shifter | Onboard 5V/3.3V level-shifting IC present (confirmed on the manufacturer page) |
+| Panel model | QD243701 (37-pin) |
+
+Manufacturer page: [lcdwiki.com/2.4inch_Arduino_Display](https://www.lcdwiki.com/2.4inch_Arduino_Display#Program_Download) —
+links a datasheet and an Altium schematic library. See
+[`known-issues.md`](known-issues.md) for the investigation and
+conclusion around the display haziness/color issue.
 
 ### Known constraint: shared pins
 

@@ -127,6 +127,17 @@
   다른 쉴드로 교체해서 같은 펌웨어가 정상 동작하는지 확인해보는 것이
   가장 확실한 다음 단계입니다.
 
+#### 참고 자료
+
+[lcdwiki.com/2.4inch_Arduino_Display](https://www.lcdwiki.com/2.4inch_Arduino_Display#Program_Download) —
+이 쉴드 계열의 제조사 페이지. 온보드 5V/3.3V 레벨시프팅 IC가 실제로
+탑재되어 있음을 확인해주고, 패널 모델명이 `QD243701`임을 알려주며,
+데이터시트와 Altium 회로도 라이브러리
+(`Altium_2.4_37pin_QD243701_Package_library.zip`)를 링크해두어, 나중에
+하드웨어 수리를 시도할 경우 실제 바이어스/백라이트 회로 부품을 찾는 데
+활용할 수 있습니다. 페이지 자체에는 화면 품질 관련 알려진 이슈는
+기록되어 있지 않습니다.
+
 ### LCD가 활성화된 상태에서 터치 입력이 감지되지 않음 (해결된 것으로 보임)
 
 **상태:** 해결된 것으로 보임. 근본 원인은 `displayInit()`/`tft.begin()`
@@ -323,6 +334,17 @@ be replaced.
   reset call can fix - it's probably a shield hardware fault. The most
   conclusive next step would be trying the same firmware on a different
   shield.
+
+#### Reference
+
+[lcdwiki.com/2.4inch_Arduino_Display](https://www.lcdwiki.com/2.4inch_Arduino_Display#Program_Download) —
+manufacturer page for this shield class. Confirms an onboard 5V/3.3V
+level-shifting IC is present, identifies the panel as model `QD243701`,
+and links a datasheet plus an Altium schematic library
+(`Altium_2.4_37pin_QD243701_Package_library.zip`) that could be used to
+identify the actual bias/backlight circuit components if someone wants
+to pursue a hardware repair. The page does not document any known
+display-quality issues.
 
 ### Touch input did not register while the LCD is active (appears resolved)
 

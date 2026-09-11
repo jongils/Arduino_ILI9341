@@ -23,6 +23,8 @@
 - 인터페이스: 8비트 병렬(SPI 아님), UNO 헤더에 직결되는 쉴드 형태.
 - 터치: 4선식 저항막, LCD와 핀을 공유.
 - microSD 슬롯 있음(SPI, 미사용).
+- 온보드 5V/3.3V 레벨시프팅 IC 탑재, 패널 모델명 `QD243701` — 제조사
+  페이지에서 확인: [lcdwiki.com/2.4inch_Arduino_Display](https://www.lcdwiki.com/2.4inch_Arduino_Display#Program_Download)
 - 자세한 내용: [`docs/hardware-spec.md`](docs/hardware-spec.md)
 
 ### 3. 검증된 핀맵
@@ -123,6 +125,9 @@ See the linked docs for background on each item.
   UNO headers.
 - Touch: 4-wire resistive, sharing pins with the LCD.
 - microSD slot present (SPI, unused so far).
+- Onboard 5V/3.3V level-shifting IC, panel model `QD243701` — confirmed
+  via the manufacturer page:
+  [lcdwiki.com/2.4inch_Arduino_Display](https://www.lcdwiki.com/2.4inch_Arduino_Display#Program_Download)
 - Details: [`docs/hardware-spec.md`](docs/hardware-spec.md)
 
 ### 3. Verified pin map
