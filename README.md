@@ -13,15 +13,21 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 
 ### 상태
 
-- 디스플레이: **원인 확정** — `MCUFRIEND_kbv` 라이브러리의 버스 쓰기
-  타이밍이 이 정확한 패널(QD243701)에 맞지 않아 대량 연속 쓰기 시
-  화면이 깨지거나 흐릿해짐. 쉴드/패널 자체는 정상임을 제조사 공식
-  예제로 확인함. **`firmware/` 쪽은 아직 라이브러리 교체가 반영되지
-  않은 상태** — `docs/known-issues.md`의 "최종 해결책" 참고.
-- 백라이트 ON/OFF (하드웨어 개조 후): 정상 동작 (디스플레이가 정상일 때
-  기준)
-- 터치 입력: 정상 동작 확인됨 (`tft.reset()` 추가 + ID 하드코딩으로
-  개선); 좌표 보정은 아직 조정 필요 — `docs/known-issues.md` 참고
+- 디스플레이: **해결됨** — 근본 원인은 `MCUFRIEND_kbv`/`LCDWIKI_KBV`
+  라이브러리의 버스 쓰기 타이밍이 이 정확한 패널(QD243701)에 맞지
+  않았던 것. 이제 프로젝트 자체 제작 레지스터 레벨 드라이버
+  (`display.h`/`.cpp`)를 사용하며, `firmware/examples/paint_touch_demo`
+  에서 완전히 정상 동작 확인됨(가로 방향, 흐릿함/깨짐 없음).
+- 터치 입력: **정상 동작, 정확히 보정됨** — 화면 모서리 실측으로 좌표
+  보정 완료(`paint_touch_demo` 기준).
+- 페인트 데모 기능: 좌측 세로 팔레트, 선택된 색상 굵은 테두리 표시,
+  검정 지우개 — 모두 `firmware/examples/paint_touch_demo`에서 확인됨.
+- 백라이트 ON/OFF: 코드는 준비됨 (하드웨어 개조 후 실제 작동, `docs/ICD.md` 참고).
+- **남은 작업**: `firmware/ili9341_shield`(통합 스타터 펌웨어)는 아직
+  이전 버전(세로 방향, 이전 터치 보정)이라 `paint_touch_demo`의 수정
+  사항을 반영해 업데이트가 필요함. 화면 가장자리의 미세한 깜빡임 문제도
+  `firmware/ili9341_shield`에서만 나타나는 미해결 이슈로 남아있음.
+- 자세한 조사 과정: `docs/known-issues.md`
 
 ### 하드웨어
 
@@ -33,10 +39,11 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 
 ### 라이브러리
 
-`arduino-cli`로 설치:
+디스플레이는 이제 자체 제작 드라이버(`display.h`/`.cpp`, 외부 라이브러리
+불필요)를 사용합니다. 터치 입력에만 아래 라이브러리가 필요합니다:
 
 ```sh
-arduino-cli lib install "MCUFRIEND_kbv" "Adafruit GFX Library" "Adafruit TouchScreen"
+arduino-cli lib install "Adafruit TouchScreen"
 ```
 
 ### 구성
@@ -71,17 +78,24 @@ touch input (see **Status** below).
 
 ### Status
 
-- Display: **root cause confirmed** — `MCUFRIEND_kbv`'s bus write timing
-  doesn't suit this exact panel (QD243701), causing garbled/hazy screens
-  during sustained bulk writes. Confirmed the shield/panel itself is
-  fine using the manufacturer's own example. **The firmware in this repo
-  hasn't been migrated to the fixed library yet** — see "Final fix" in
-  `docs/known-issues.md`.
-- Backlight ON/OFF (post hardware-mod): working (when the display is in
-  a good state)
-- Touch input: confirmed working (`tft.reset()` plus hardcoding the
-  driver ID helped); coordinate calibration still needs tuning — see
-  `docs/known-issues.md`
+- Display: **resolved** — the root cause was that `MCUFRIEND_kbv`'s/
+  `LCDWIKI_KBV`'s bus write timing didn't suit this exact panel
+  (QD243701). The project now uses its own register-level driver
+  (`display.h`/`.cpp`), confirmed fully working (landscape, no haze/
+  corruption) in `firmware/examples/paint_touch_demo`.
+- Touch input: **working and accurately calibrated** - calibrated
+  against measured screen-corner touches (in `paint_touch_demo`).
+- Paint demo features: vertical left-side palette, a bold border on the
+  selected color, a black eraser - all confirmed in
+  `firmware/examples/paint_touch_demo`.
+- Backlight ON/OFF: code is ready (works after the hardware modification
+  - see `docs/ICD.md`).
+- **Remaining work**: `firmware/ili9341_shield` (the integrated starter
+  firmware) still has the old orientation (portrait) and old touch
+  calibration - it needs to be updated to match the fixes made in
+  `paint_touch_demo`. A minor screen-edge flicker also remains
+  unresolved, but only in `firmware/ili9341_shield`.
+- Full investigation: `docs/known-issues.md`
 
 ### Hardware
 
@@ -93,10 +107,11 @@ touch input (see **Status** below).
 
 ### Libraries
 
-Install with `arduino-cli`:
+The display now uses its own driver (`display.h`/`.cpp`, no external
+library needed). Touch input needs just:
 
 ```sh
-arduino-cli lib install "MCUFRIEND_kbv" "Adafruit GFX Library" "Adafruit TouchScreen"
+arduino-cli lib install "Adafruit TouchScreen"
 ```
 
 ### Layout

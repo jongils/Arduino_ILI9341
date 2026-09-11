@@ -2,6 +2,39 @@
 
 ## 한국어
 
+### 요약: 최종적으로 확인된 해결 상태
+
+- **디스플레이**: 근본 원인은 `MCUFRIEND_kbv`/`LCDWIKI_KBV` 라이브러리의 저수준
+  쓰기(WR strobe) 방식이 이 패널에는 너무 빨라서 대량 연속 쓰기 시 신호가
+  깨지는 것이었습니다. 이 프로젝트는 이제 라이브러리 대신
+  `firmware/ili9341_shield/display.h`/`.cpp`(및
+  `firmware/examples/paint_touch_demo`의 동일한 사본)에 **자체 제작한
+  레지스터 레벨 드라이버**를 사용합니다 — 제조사(LCDWIKI)의 검증된
+  초기화 레지스터 값과, 매번 새로 핀을 조회하는(캐시된 포인터를 쓰지
+  않는) 느리지만 안전한 쓰기 방식을 그대로 재구현한 것입니다.
+- **화면 방향**: 가로(landscape)가 실제 보드를 보는 방향과 맞음을
+  확인했습니다 (`MADCTL=0x28`, 320x240).
+- **터치 보정**: 화면 네 모서리에 표시를 그려서 직접 측정한 결과, 원시
+  X축은 화면의 세로 방향에, 원시 Y축은 화면의 가로 방향에 대응합니다
+  (일반적으로 가정하는 것과 축이 서로 바뀜). 실측값:
+  `TS_X_TOP≈927`(위), `TS_X_BOTTOM≈200`(아래), `TS_Y_LEFT≈948`(왼쪽),
+  `TS_Y_RIGHT≈199`(오른쪽).
+- **완전히 동작 확인됨**: `firmware/examples/paint_touch_demo` — 좌측
+  세로 팔레트, 선택된 스와치 굵은 테두리 표시, 검정 지우개, 정확한 터치
+  좌표. 이게 이 프로젝트의 검증된 최종 아키텍처입니다.
+- **아직 반영 안 됨**: `firmware/ili9341_shield`(통합 스타터 펌웨어)는
+  아직 이전 방향(세로, `MADCTL=0x48`)과 이전 터치 보정값을 그대로 쓰고
+  있어서, `paint_touch_demo`에 적용된 수정 사항과 맞춰 업데이트가
+  필요합니다.
+- **미해결 자잘한 이슈**: `firmware/ili9341_shield`(격자무늬 + 백라이트
+  버튼 포함)에서는 화면 가장자리에 아주 얇은 깜빡임이 있었으나,
+  동일한 드라이버를 쓰는 `paint_touch_demo`(격자/버튼 없음)에서는 전혀
+  나타나지 않았습니다. 근본 원인은 못 찾았지만, 격자/버튼 그리기 패턴과
+  관련된 것으로 추정됩니다 — 핵심 기능에는 영향 없는 화면 품질 문제로
+  남겨둡니다.
+
+아래는 이 결론에 도달하기까지의 전체 조사 과정입니다.
+
 ### 재업로드 후 화면이 깨짐/흐릿함/흰색으로 나옴 - 원인 확정: `MCUFRIEND_kbv`의 타이밍이 이 패널에 안 맞음 (해결됨)
 
 **상태:** 해결됨. 아래에 기록된 "쉴드 하드웨어 결함" 가설은 **틀렸던
@@ -251,6 +284,41 @@
 ---
 
 ## English
+
+### Summary: final confirmed resolution
+
+- **Display**: the root cause was that `MCUFRIEND_kbv`'s/`LCDWIKI_KBV`'s
+  low-level WR-strobe write mechanism is too fast for this panel,
+  corrupting sustained bulk writes. This project now uses its **own
+  register-level driver** (`firmware/ili9341_shield/display.h`/`.cpp`,
+  duplicated in `firmware/examples/paint_touch_demo`) instead of either
+  library - reimplementing the manufacturer's (LCDWIKI) verified init
+  register sequence plus the slower-but-safe per-call pin-lookup write
+  technique (no cached pointers).
+- **Orientation**: landscape matches how the physical board is actually
+  viewed (`MADCTL=0x28`, 320x240).
+- **Touch calibration**: measured directly by touching visible corner
+  markers. Raw X tracks the screen's vertical position and raw Y tracks
+  the horizontal position (swapped from the usual assumption). Measured
+  values: `TS_X_TOP≈927` (top), `TS_X_BOTTOM≈200` (bottom),
+  `TS_Y_LEFT≈948` (left), `TS_Y_RIGHT≈199` (right).
+- **Fully confirmed working**: `firmware/examples/paint_touch_demo` -
+  vertical left-side palette, a bold border on the selected swatch, a
+  black eraser, and accurate touch coordinates. This is the project's
+  validated final architecture.
+- **Not yet ported over**: `firmware/ili9341_shield` (the integrated
+  starter firmware) still uses the old orientation (portrait,
+  `MADCTL=0x48`) and the old touch calibration - it needs to be updated
+  to match the fixes applied to `paint_touch_demo`.
+- **Remaining minor issue**: `firmware/ili9341_shield` (which includes the
+  grid pattern and backlight button) showed a very thin flickering line
+  at the screen edge, but `paint_touch_demo` (same driver, no grid/button)
+  never showed it at all. Root cause not found; likely tied to the
+  grid/button drawing pattern specifically. Left as an open cosmetic
+  issue - doesn't affect core functionality.
+
+The rest of this document is the full investigation that led to this
+conclusion.
 
 ### Display can come up garbled/hazy/white after re-flashing - root cause confirmed: `MCUFRIEND_kbv`'s bus timing doesn't suit this panel (resolved)
 

@@ -10,28 +10,22 @@
 
 - 로컬 git 저장소 생성, GitHub 원격 저장소(`jongils/Arduino_ILI9341`,
   private) 연결 및 push 완료.
-- 라이브러리 설치 (`arduino-cli lib install`):
-  - `MCUFRIEND_kbv` — 이 프로젝트의 메인 디스플레이 드라이버
-  - `Adafruit GFX Library`
-  - `Adafruit TouchScreen`
+- 라이브러리: 디스플레이는 이제 이 프로젝트 자체 제작 드라이버를 쓰므로
+  외부 라이브러리가 필요 없습니다. 터치 입력에만 `Adafruit TouchScreen`
+  라이브러리가 필요합니다.
 
 ### 2. 하드웨어 사양 (확인됨)
 
 - 보드: Arduino UNO, `arduino:avr:uno`, `/dev/ttyACM0`로 연결.
-- 쉴드: 2.4인치 TFT LCD, **드라이버 IC는 ILI9341로 확인됨**
-  (`MCUFRIEND_kbv::readID()` → `0x9341`).
+- 쉴드: 2.4인치 TFT LCD, **드라이버 IC는 ILI9341로 확인됨**, 패널
+  모델명 `QD243701`.
 - 인터페이스: 8비트 병렬(SPI 아님), UNO 헤더에 직결되는 쉴드 형태.
 - 터치: 4선식 저항막, LCD와 핀을 공유.
-- microSD 슬롯 있음(SPI, 미사용).
-- 온보드 5V/3.3V 레벨시프팅 IC 탑재, 패널 모델명 `QD243701` — 제조사
-  페이지에서 확인: [lcdwiki.com/2.4inch_Arduino_Display](https://www.lcdwiki.com/2.4inch_Arduino_Display#Program_Download)
+- 온보드 5V/3.3V 레벨시프팅 IC 탑재 — 제조사 페이지에서 확인:
+  [lcdwiki.com/2.4inch_Arduino_Display](https://www.lcdwiki.com/2.4inch_Arduino_Display#Program_Download)
 - 자세한 내용: [`docs/hardware-spec.md`](docs/hardware-spec.md)
 
 ### 3. 검증된 핀맵
-
-`MCUFRIEND_kbv`의 `diagnose_Touchpins` 예제로 실측 확인했고, Adafruit의
-공식 `tftpaint_shield` 예제(별도로 설치해서 대조)와도 정확히 일치함을
-확인했습니다.
 
 | 기능 | 핀 |
 |---|---|
@@ -48,56 +42,66 @@
 
 전체 다이어그램: [`docs/ICD.md`](docs/ICD.md)
 
-### 4. 실제로 동작을 확인한 것
+### 4. 디스플레이: 근본 원인을 찾고 자체 드라이버로 해결함
 
-- **디스플레이**: `firmware/examples/hello_world_test`로 텍스트 출력
-  확인. `MCUFRIEND_kbv`가 ILI9341을 정확히 인식하고 그려냄.
-  `tft.readID()`가 신뢰할 수 없다는 것을 발견해서, 이미 확인된 ID
-  (`0x9341`)를 코드에 직접 하드코딩하는 방식으로 개선함 — 다만 화면
-  안정성 자체는 아직 완전히 해결되지 않은 상태 (아래 6번, 그리고
-  [`docs/known-issues.md`](docs/known-issues.md) 참고).
-- **터치 입력**: `firmware/examples/paint_touch_demo`에서 터치로 그림을
-  그리는 것을 확인함. 핵심 수정 사항 3가지:
-  1. 위 표의 검증된 터치 핀 사용 (기존 문서 가정이 틀렸었음).
-  2. 압력 임계값을 `~1000`에서 `4000`으로 상향 (실제 터치 시 z값이
-     최대 약 3600까지 나옴을 측정으로 확인).
-  3. `readID()`/`begin()` 이전에 `tft.reset()` 호출 추가 — 이게 빠져
-     있었던 게 터치가 전혀 반응하지 않았던 근본 원인으로 보임.
-  - 좌표가 약간 어긋나는 문제는 남아있음(보정값 미세 조정 필요, 실패는
-    아니고 튜닝 남은 상태).
-- **백라이트**: 기본 배선(5V 직결) 상태에서 항상 켜짐 확인. 소프트웨어
-  ON/OFF를 위한 하드웨어 개조 절차를 문서화함(점퍼 절단 + A5 배선) —
-  [`docs/ICD.md`](docs/ICD.md) 참고. `backlightInit/On/Off/Toggle` 코드
-  자체는 A5 핀을 digitalWrite로 제어하도록 작성 완료.
-- **빌드/업로드**: 아래 명령으로 정상 컴파일 및 업로드 확인.
+`MCUFRIEND_kbv`와 제조사(LCDWIKI)의 `LCDWIKI_KBV` 라이브러리 모두 이
+정확한 패널에서 화면이 깨지거나 흐릿하게 나오는 문제가 있었습니다.
+근본 원인은 두 라이브러리 모두 사용하는 저수준 쓰기(WR strobe) 방식이
+이 패널에는 너무 빨라서, 대량 연속 픽셀 쓰기 시 신호가 손상되는 것이었
+습니다.
+
+**해결책**: 제조사의 검증된 독립 실행형 예제(`readID()`가 아닌 확인된
+칩 ID 사용, 그리고 매번 새로 핀을 조회하는 안전한 쓰기 방식 사용)를
+참고해서, 프로젝트 자체 레지스터 레벨 드라이버(`display.h`/`.cpp`)를
+만들었습니다. 라이브러리 없이 직접 초기화 레지스터 값을 쓰고, 안전한
+쓰기 기법을 재구현했습니다. 이 드라이버로 `fillRect`, `drawRect`(외곽선),
+`fillCircle`을 자체 구현했습니다.
+
+**검증 결과**: `firmware/examples/paint_touch_demo`에서 완전히 정상
+동작 확인 — 화면이 선명하고 흐릿함/깨짐이 전혀 없음.
+
+### 5. 화면 방향 & 터치 보정 (모두 실측으로 확인됨)
+
+- **화면 방향**: 가로(landscape)가 실제 보드를 보는 방향과 일치함을
+  확인 (`MADCTL=0x28`, 320x240).
+- **터치 보정**: 화면 네 모서리에 표시를 그려서 직접 측정. **원시 X축은
+  화면의 세로 방향에, 원시 Y축은 화면의 가로 방향에 대응**합니다(일반
+  적으로 가정하는 것과 축이 서로 바뀜). 실측값:
+  `TS_X_TOP≈927`(위) / `TS_X_BOTTOM≈200`(아래) /
+  `TS_Y_LEFT≈948`(왼쪽) / `TS_Y_RIGHT≈199`(오른쪽).
+- 압력 임계값: `MINPRESSURE=10`, `MAXPRESSURE=4000` (실제 터치 시 z값이
+  최대 약 3600까지 나옴을 측정으로 확인, 흔히 쓰이는 `~1000` 상한은
+  너무 낮았음).
+
+### 6. 완전히 동작 확인된 페인트 데모
+
+`firmware/examples/paint_touch_demo` — 다음 기능이 모두 실제로 동작:
+
+- 화면 좌측에 세로로 배치된 색상 팔레트(빨강/노랑/초록/시안/파랑/
+  마젠타/검정)
+- 모든 스와치에 얇은 흰색 테두리, 선택된 스와치는 굵은 테두리로 표시
+  (스와치를 다시 채운 뒤 테두리를 그려서 선택 해제 시 테두리가 깔끔하게
+  복원되도록 함)
+- 검정색 지우개(더 큰 반경으로 지움)
+- 정확한 터치 좌표로 캔버스에 원 그리기
+
+### 7. 빌드/업로드
 
 ```sh
-arduino-cli compile --fqbn arduino:avr:uno firmware/ili9341_shield
-arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/ili9341_shield
+arduino-cli compile --fqbn arduino:avr:uno firmware/examples/paint_touch_demo
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/paint_touch_demo
 ```
 
-### 5. 펌웨어 구성
+### 8. 남은 작업 (실패 아님, 미완료 항목)
 
-- `firmware/ili9341_shield/` — 통합 스타터 펌웨어 (display/touch/backlight
-  모듈 분리).
-- `firmware/examples/hello_world_test/` — 최소 디스플레이 테스트 (동작 확인됨).
-- `firmware/examples/paint_touch_demo/` — 터치 페인트 데모 (동작 확인됨,
-  검증된 핀맵의 근거이기도 함).
-- `firmware/examples/tftpaint_shield_adafruit/` — Adafruit 공식 라이브러리
-  원본 예제(참고용). 이 보드의 ILI9341 드라이버를 지원하지 않아 이
-  예제 자체는 이 보드에서 못 쓰지만, **핀맵이 우리가 검증한 것과 정확히
-  일치함을 확인**하는 데 유용했음.
-
-### 6. 현재 미해결 상태: 디스플레이 안정성
-
-디스플레이 자체는 (정상 동작할 때는) 확인됐지만, 재업로드 후 깨진
-화면/흰 화면/흐릿한 화면이 불규칙하게 나타나는 문제가 아직 미해결
-상태입니다. Arduino 보드 교체, USB 포트 교체, FPC 커넥터 점검, 시야각
-확인까지 다 해봤지만 모두 배제되었고, 쉴드 자체의 하드웨어 결함으로
-추정됩니다(시간이 지나며 악화되는 것으로 보임). 화면이 이상하면 우선
-전원을 뽑고 5~10분 정도 기다렸다가 다시 연결해보되, 그래도 안 되면
-쉴드 하드웨어 문제로 보고 다른 쉴드로 교체 테스트가 필요합니다. 자세한
-내용은 [`docs/known-issues.md`](docs/known-issues.md) 참고.
+- `firmware/ili9341_shield`(통합 스타터 펌웨어)는 아직 이전 버전
+  (세로 방향, 이전 터치 보정)이라 `paint_touch_demo`에 적용된 수정
+  사항을 반영해 업데이트가 필요합니다.
+- `firmware/ili9341_shield`(격자무늬 + 백라이트 버튼 포함)에서만 화면
+  가장자리에 아주 얇은 깜빡임이 있었으나, 동일한 드라이버를 쓰는
+  `paint_touch_demo`(격자/버튼 없음)에서는 전혀 나타나지 않음 — 근본
+  원인 미확인, 핵심 기능에는 영향 없음.
+- 자세한 조사 과정: [`docs/known-issues.md`](docs/known-issues.md)
 
 ---
 
@@ -111,31 +115,24 @@ See the linked docs for background on each item.
 
 - Local git repo created; GitHub remote (`jongils/Arduino_ILI9341`,
   private) linked and pushed.
-- Libraries installed (`arduino-cli lib install`):
-  - `MCUFRIEND_kbv` — the main display driver for this project
-  - `Adafruit GFX Library`
-  - `Adafruit TouchScreen`
+- Libraries: the display now uses this project's own driver, so no
+  external library is needed for it. Touch input needs only the
+  `Adafruit TouchScreen` library.
 
 ### 2. Hardware specification (confirmed)
 
 - Board: Arduino UNO, `arduino:avr:uno`, connected at `/dev/ttyACM0`.
-- Shield: 2.4" TFT LCD, **driver IC confirmed as ILI9341**
-  (`MCUFRIEND_kbv::readID()` → `0x9341`).
+- Shield: 2.4" TFT LCD, **driver IC confirmed as ILI9341**, panel model
+  `QD243701`.
 - Interface: 8-bit parallel (not SPI), a direct plug-on shield for the
   UNO headers.
 - Touch: 4-wire resistive, sharing pins with the LCD.
-- microSD slot present (SPI, unused so far).
-- Onboard 5V/3.3V level-shifting IC, panel model `QD243701` — confirmed
-  via the manufacturer page:
+- Onboard 5V/3.3V level-shifting IC - confirmed via the manufacturer
+  page:
   [lcdwiki.com/2.4inch_Arduino_Display](https://www.lcdwiki.com/2.4inch_Arduino_Display#Program_Download)
 - Details: [`docs/hardware-spec.md`](docs/hardware-spec.md)
 
 ### 3. Verified pin map
-
-Confirmed on the physical board with `MCUFRIEND_kbv`'s
-`diagnose_Touchpins` example, and cross-checked against Adafruit's
-official `tftpaint_shield` example (installed separately for
-comparison) — both matched exactly.
 
 | Function | Pin |
 |---|---|
@@ -152,60 +149,65 @@ comparison) — both matched exactly.
 
 Full diagram: [`docs/ICD.md`](docs/ICD.md)
 
-### 4. Confirmed working
+### 4. Display: root cause found and fixed with a custom driver
 
-- **Display**: text output confirmed via
-  `firmware/examples/hello_world_test`. `MCUFRIEND_kbv` correctly
-  identifies and drives the ILI9341. `tft.readID()` was found to be
-  unreliable, so the already-confirmed ID (`0x9341`) is now hardcoded
-  instead — though overall display stability is still not fully
-  resolved (see item 6 and
-  [`docs/known-issues.md`](docs/known-issues.md)).
-- **Touch input**: confirmed drawing via touch in
-  `firmware/examples/paint_touch_demo`. Three fixes made this work:
-  1. Using the verified touch pins from the table above (earlier
-     documentation had assumed the wrong ones).
-  2. Raising the pressure threshold from `~1000` to `4000` (measured
-     real touches reaching up to `~3600`).
-  3. Adding a `tft.reset()` call before `readID()`/`begin()` — this
-     missing call appears to have been the actual root cause of touch
-     not registering at all.
-  - Coordinate calibration is still slightly off (needs tuning, not a
-    failure — just unfinished polish).
-- **Backlight**: confirmed always-on with the default wiring (tied to
-  5V). Documented the hardware modification procedure for software
-  ON/OFF (cut jumper + wire to A5) — see
-  [`docs/ICD.md`](docs/ICD.md). The `backlightInit/On/Off/Toggle` code
-  itself is written and drives pin A5 via `digitalWrite`.
-- **Build/upload**: compiles and uploads cleanly with:
+Both `MCUFRIEND_kbv` and the manufacturer's (LCDWIKI) own `LCDWIKI_KBV`
+library produced a garbled/hazy screen on this exact panel. The root
+cause: both libraries' low-level WR-strobe write mechanism is too fast
+for this panel, corrupting sustained bulk pixel writes.
+
+**The fix**: based on the manufacturer's verified standalone example
+(hardcoded chip ID instead of `readID()`, and a safe write technique
+that re-resolves the pin lookup on every call), this project now has its
+own register-level driver (`display.h`/`.cpp`) - no library, direct
+register writes for init, plus the same safe write technique. Built
+`fillRect`, `drawRect` (outline), and `fillCircle` on top of it.
+
+**Confirmed working**: fully verified in
+`firmware/examples/paint_touch_demo` - crisp display, no haze or
+corruption at all.
+
+### 5. Orientation & touch calibration (both measured directly)
+
+- **Orientation**: landscape matches how the physical board is actually
+  viewed (`MADCTL=0x28`, 320x240).
+- **Touch calibration**: measured by touching visible corner markers
+  drawn on screen. **Raw X tracks the screen's vertical position, and
+  raw Y tracks the horizontal position** (swapped from the usual
+  assumption). Measured values: `TS_X_TOP≈927` (top) /
+  `TS_X_BOTTOM≈200` (bottom) / `TS_Y_LEFT≈948` (left) /
+  `TS_Y_RIGHT≈199` (right).
+- Pressure threshold: `MINPRESSURE=10`, `MAXPRESSURE=4000` (measured
+  real touches reaching up to `~3600`; the commonly-cited `~1000`
+  ceiling was too low).
+
+### 6. Fully confirmed working paint demo
+
+`firmware/examples/paint_touch_demo` - all of the following actually
+work:
+
+- A vertical color palette down the left edge (red/yellow/green/cyan/
+  blue/magenta/black)
+- A thin white border on every swatch, with a bold border on the
+  selected one (the swatch is repainted before redrawing its border, so
+  deselecting cleanly restores the thin border)
+- A black eraser (larger radius than the pen)
+- Accurate touch coordinates for drawing circles on the canvas
+
+### 7. Build/upload
 
 ```sh
-arduino-cli compile --fqbn arduino:avr:uno firmware/ili9341_shield
-arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/ili9341_shield
+arduino-cli compile --fqbn arduino:avr:uno firmware/examples/paint_touch_demo
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/paint_touch_demo
 ```
 
-### 5. Firmware layout
+### 8. Remaining work (not failures, just unfinished)
 
-- `firmware/ili9341_shield/` — integrated starter firmware (display,
-  touch, and backlight split into separate modules).
-- `firmware/examples/hello_world_test/` — minimal display test
-  (confirmed working).
-- `firmware/examples/paint_touch_demo/` — touch paint demo (confirmed
-  working; also the basis for the verified pin map).
-- `firmware/examples/tftpaint_shield_adafruit/` — Adafruit's own
-  original library example (reference only). It doesn't support this
-  board's ILI9341 driver so it can't actually be used here, but it was
-  useful for **independently confirming our verified pin map matches
-  Adafruit's own shield pinout exactly**.
-
-### 6. Current unresolved state: display stability
-
-The display itself works when it's in a good state, but garbled/white/
-hazy screens still appear unpredictably after re-flashing, and this
-remains unresolved. The Arduino board, USB port, FPC connector, and
-viewing angle have all been swapped/checked and ruled out — the leading
-suspect is a hardware fault in the shield itself, which seems to be
-getting worse over time. If the screen looks wrong, try disconnecting
-power for 5-10 minutes first; if that no longer helps, treat it as a
-shield hardware issue and test with a different shield. See
-[`docs/known-issues.md`](docs/known-issues.md) for details.
+- `firmware/ili9341_shield` (the integrated starter firmware) still has
+  the old orientation (portrait) and old touch calibration - it needs
+  updating to match the fixes made in `paint_touch_demo`.
+- `firmware/ili9341_shield` (which includes the grid pattern and
+  backlight button) showed a very thin flickering line at the screen
+  edge, but `paint_touch_demo` (same driver, no grid/button) never
+  showed it - root cause not found, doesn't affect core functionality.
+- Full investigation: [`docs/known-issues.md`](docs/known-issues.md)

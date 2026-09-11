@@ -1,5 +1,6 @@
 #include "touch.h"
 #include "display.h"
+#include <Arduino.h>
 #include <TouchScreen.h>
 
 namespace {
@@ -41,7 +42,7 @@ TouchPoint touchRead() {
   }
 
   point.valid = true;
-  point.x = map(raw.x, kRawMinX, kRawMaxX, tft.width(), 0);
-  point.y = map(raw.y, kRawMinY, kRawMaxY, tft.height(), 0);
+  point.x = map(raw.x, kRawMinX, kRawMaxX, displayWidth(), 0);
+  point.y = map(raw.y, kRawMinY, kRawMaxY, displayHeight(), 0);
   return point;
 }

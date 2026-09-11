@@ -12,15 +12,16 @@ constexpr int16_t kButtonH = 30;
 constexpr int16_t kButtonY = 5;
 
 int16_t buttonX; // right-aligned to the display width, set in setup()
+bool wasTouchingButton = false;
+unsigned long lastToggleMs = 0;
+constexpr unsigned long kToggleCooldownMs = 400;
 
 void drawBacklightButton() {
-  uint16_t fill = backlightIsOn() ? TFT_DARKGREEN : TFT_MAROON;
-  tft.fillRect(buttonX, kButtonY, kButtonW, kButtonH, fill);
-  tft.drawRect(buttonX, kButtonY, kButtonW, kButtonH, TFT_WHITE);
-  tft.setTextColor(TFT_WHITE);
-  tft.setTextSize(1);
-  tft.setCursor(buttonX + 10, kButtonY + 11);
-  tft.print(backlightIsOn() ? F("LIGHT: ON") : F("LIGHT: OFF"));
+  // Color-only indicator for now (green = on, red = off) - text rendering
+  // is temporarily dropped while verifying the display fix, see
+  // docs/known-issues.md.
+  displayFillRect(buttonX, kButtonY, kButtonW, kButtonH,
+                   backlightIsOn() ? TFT_DARKGREEN : TFT_MAROON);
 }
 
 bool touchInButton(const TouchPoint &p) {
@@ -36,7 +37,7 @@ void setup() {
   touchInit();
   backlightInit();
 
-  buttonX = tft.width() - kButtonW - 10;
+  buttonX = displayWidth() - kButtonW - 10;
 
   displayDrawDemoScreen();
   drawBacklightButton();
@@ -44,13 +45,18 @@ void setup() {
 
 void loop() {
   TouchPoint p = touchRead();
-  if (!p.valid) {
-    return;
-  }
+  bool touchingButton = p.valid && touchInButton(p);
 
-  if (touchInButton(p)) {
+  // Edge-detect the press AND enforce a cooldown: resistive touch readings
+  // are noisy enough that edge-detection alone re-triggered on jitter
+  // while a finger was held down. The cooldown absorbs that noise.
+  unsigned long now = millis();
+  if (touchingButton && !wasTouchingButton && (now - lastToggleMs) > kToggleCooldownMs) {
     backlightToggle();
     drawBacklightButton();
-    delay(200); // crude debounce against repeated toggles on one press
+    lastToggleMs = now;
   }
+  wasTouchingButton = touchingButton;
+
+  delay(20); // slow the touch polling rate
 }

@@ -14,6 +14,12 @@ UNO 헤더에 직접 꽂는 방식으로, 아래 모든 신호는 UNO 자체 헤
 > 자동으로 탐지)를 실행해 이후 수정되었습니다. 아래 터치 행은 신뢰할 수
 > 있지만, 다른 부분이 이상하게 동작한다면 멀티미터/실크스크린으로
 > 다시 확인하세요.
+>
+> **화면 방향**: 실측 결과 가로(landscape, `MADCTL=0x28`, 320x240)가
+> 실제 보드를 보는 방향과 일치합니다. **터치 좌표축**: 원시 X축은 화면의
+> 세로 방향에, 원시 Y축은 화면의 가로 방향에 대응합니다(일반적으로
+> 가정하는 것과 서로 바뀜) — 자세한 실측값은
+> [`known-issues.md`](known-issues.md) 참고.
 
 ### 핀맵
 
@@ -134,6 +140,12 @@ the UNO's own header pins, there is no loose wiring for display/touch/SD.
 > on the physical board, which auto-probes the pins by testing pull-up
 > resistance. Trust the touch row below; still re-verify the rest with a
 > multimeter/silkscreen if something else misbehaves.
+>
+> **Orientation**: measured directly - landscape (`MADCTL=0x28`, 320x240)
+> matches how the physical board is actually viewed. **Touch axes**: raw
+> X tracks the screen's vertical position and raw Y tracks the horizontal
+> position (swapped from the usual assumption) - see
+> [`known-issues.md`](known-issues.md) for the measured values.
 
 ### Pin map
 
