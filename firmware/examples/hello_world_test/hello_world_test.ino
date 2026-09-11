@@ -8,27 +8,32 @@
 MCUFRIEND_kbv tft;
 
 void setup() {
-  Serial.begin(9600);
+//  Serial.begin(9600);
 
   tft.reset(); // hardware-reset the panel; avrdude only resets the ATmega
-  uint16_t id = tft.readID();
-  Serial.print(F("Driver ID: 0x"));
-  Serial.println(id, HEX);
+  delay(1000); // small delay after reset
+  // Bypassing readID() as a test: read-back over the 8-bit bus seems to be
+  // unreliable on this board, while writes (used here) seem fine. ID
+  // confirmed as 0x9341 in earlier successful runs.
+  uint16_t id = 0x9341;
+  //Serial.print(F("Driver ID (hardcoded): 0x"));
+  //Serial.println(id, HEX);
 
   tft.begin(id);
-  tft.setRotation(1);
-  tft.fillScreen(TFT_BLACK);
-  tft.setTextColor(TFT_WHITE);
-  tft.setTextSize(2);
-  tft.setCursor(10, 10);
-  tft.println(F("Hello, ILI9341!"));
-
-  tft.setTextSize(1);
-  tft.setCursor(10, 40);
-  tft.print(F("Driver ID: 0x"));
-  tft.println(id, HEX);
+  tft.setRotation(0);
 }
 
 void loop() {
   // Nothing to do - this is a one-shot bring-up test.
+  tft.fillScreen(TFT_BLACK);
+  tft.setTextColor(TFT_WHITE);
+  tft.setTextSize(2);
+  //tft.setCursor(10, 10);
+  tft.println(F("Hello, ILI9341!"));
+  delay(1000); // small delay after reset
+
+  //tft.setTextSize(1);
+  //tft.setCursor(10, 40);
+  //tft.print(F("Driver ID: 0x"));
+  //tft.println(id, HEX);
 }

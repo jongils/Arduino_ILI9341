@@ -8,11 +8,12 @@ void displayInit() {
   // ATmega, not the LCD controller, so a prior sketch can leave it in a
   // bad state that persists across re-flashing (see docs/known-issues.md).
   tft.reset();
-  uint16_t id = tft.readID();
-  if (id == 0xD3D3) {
-    // readID() failed to talk to the panel; force the expected driver.
-    id = 0x9341;
-  }
+
+  // readID()'s register read-back over the 8-bit bus proved unreliable on
+  // this board (intermittently caused garbled/white-screen init) while
+  // writes are fine, so the confirmed driver ID is hardcoded instead of
+  // relying on readID(). See docs/known-issues.md.
+  uint16_t id = 0x9341;
   tft.begin(id);
   tft.setRotation(1);
   tft.fillScreen(TFT_BLACK);

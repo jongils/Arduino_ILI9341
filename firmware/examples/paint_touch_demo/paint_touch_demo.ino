@@ -57,9 +57,11 @@ void setup() {
   Serial.begin(9600);
 
   tft.reset(); // hardware-reset the panel; avrdude only resets the ATmega
-  uint16_t id = tft.readID();
-  Serial.print(F("Driver ID: 0x"));
-  Serial.println(id, HEX);
+
+  // readID()'s register read-back proved unreliable on this board (caused
+  // intermittent garbled/white-screen init); the confirmed ID is
+  // hardcoded instead. See docs/known-issues.md.
+  uint16_t id = 0x9341;
   tft.begin(id);
   tft.setRotation(1);
   tft.fillScreen(TFT_BLACK);

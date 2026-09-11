@@ -50,6 +50,10 @@
 
 - **디스플레이**: `firmware/examples/hello_world_test`로 텍스트 출력
   확인. `MCUFRIEND_kbv`가 ILI9341을 정확히 인식하고 그려냄.
+  `tft.readID()`가 신뢰할 수 없다는 것을 발견해서, 이미 확인된 ID
+  (`0x9341`)를 코드에 직접 하드코딩하는 방식으로 개선함 — 다만 화면
+  안정성 자체는 아직 완전히 해결되지 않은 상태 (아래 6번, 그리고
+  [`docs/known-issues.md`](docs/known-issues.md) 참고).
 - **터치 입력**: `firmware/examples/paint_touch_demo`에서 터치로 그림을
   그리는 것을 확인함. 핵심 수정 사항 3가지:
   1. 위 표의 검증된 터치 핀 사용 (기존 문서 가정이 틀렸었음).
@@ -82,11 +86,16 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/ili9341_shiel
   예제 자체는 이 보드에서 못 쓰지만, **핀맵이 우리가 검증한 것과 정확히
   일치함을 확인**하는 데 유용했음.
 
-### 6. 하드웨어 관련 참고 (재현 가능한 절차)
+### 6. 현재 미해결 상태: 디스플레이 안정성
 
-- 재업로드 후 화면이 깨지면, 재업로드나 리셋 호출을 더 시도하지 말고
-  **전원을 뽑고 5~10분 정도 기다렸다가** 다시 연결하면 정상화되는 경우가
-  많음 — 자세한 내용은 [`docs/known-issues.md`](docs/known-issues.md).
+디스플레이 자체는 (정상 동작할 때는) 확인됐지만, 재업로드 후 깨진
+화면/흰 화면/흐릿한 화면이 불규칙하게 나타나는 문제가 아직 미해결
+상태입니다. Arduino 보드 교체, USB 포트 교체, FPC 커넥터 점검, 시야각
+확인까지 다 해봤지만 모두 배제되었고, 쉴드 자체의 하드웨어 결함으로
+추정됩니다(시간이 지나며 악화되는 것으로 보임). 화면이 이상하면 우선
+전원을 뽑고 5~10분 정도 기다렸다가 다시 연결해보되, 그래도 안 되면
+쉴드 하드웨어 문제로 보고 다른 쉴드로 교체 테스트가 필요합니다. 자세한
+내용은 [`docs/known-issues.md`](docs/known-issues.md) 참고.
 
 ---
 
@@ -142,7 +151,11 @@ Full diagram: [`docs/ICD.md`](docs/ICD.md)
 
 - **Display**: text output confirmed via
   `firmware/examples/hello_world_test`. `MCUFRIEND_kbv` correctly
-  identifies and drives the ILI9341.
+  identifies and drives the ILI9341. `tft.readID()` was found to be
+  unreliable, so the already-confirmed ID (`0x9341`) is now hardcoded
+  instead — though overall display stability is still not fully
+  resolved (see item 6 and
+  [`docs/known-issues.md`](docs/known-issues.md)).
 - **Touch input**: confirmed drawing via touch in
   `firmware/examples/paint_touch_demo`. Three fixes made this work:
   1. Using the verified touch pins from the table above (earlier
@@ -180,9 +193,14 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/ili9341_shiel
   useful for **independently confirming our verified pin map matches
   Adafruit's own shield pinout exactly**.
 
-### 6. Hardware note (reproducible workaround)
+### 6. Current unresolved state: display stability
 
-- If the screen looks garbled after re-flashing, don't waste time
-  re-uploading or adding more reset calls — disconnecting power and
-  waiting **about 5-10 minutes** before reconnecting resolves it in most
-  cases. See [`docs/known-issues.md`](docs/known-issues.md) for details.
+The display itself works when it's in a good state, but garbled/white/
+hazy screens still appear unpredictably after re-flashing, and this
+remains unresolved. The Arduino board, USB port, FPC connector, and
+viewing angle have all been swapped/checked and ruled out — the leading
+suspect is a hardware fault in the shield itself, which seems to be
+getting worse over time. If the screen looks wrong, try disconnecting
+power for 5-10 minutes first; if that no longer helps, treat it as a
+shield hardware issue and test with a different shield. See
+[`docs/known-issues.md`](docs/known-issues.md) for details.

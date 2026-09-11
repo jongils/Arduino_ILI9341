@@ -2,10 +2,27 @@
 
 ## 한국어
 
-### 재업로드 후 화면이 깨짐 - 단순 리셋이 아니라 오래 전원을 꺼야 해결됨
+### 재업로드 후 화면이 깨짐/흐릿함/흰색으로 나옴 - 쉴드 하드웨어 결함으로 추정 (미해결)
 
-**상태:** 수동 전원 재인가로 우회 가능; 우리가 확인한 바로는 펌웨어로는
-고칠 수 없음.
+**상태:** 미해결. 소프트웨어로 시도할 수 있는 방법은 다 시도했고, 남은
+가능성은 쉴드 자체의 하드웨어 결함(그리고 시간이 지나며 악화되는 것으로
+보임)입니다. 아래에 증상 3가지 변형, 시도한 것, 그리고 최종적으로 배제한
+원인들을 정리합니다.
+
+#### 증상 정의 (3가지 변형)
+
+같은 근본 원인에서 비롯된 것으로 보이는 서로 다른 겉보기 증상이 관찰
+되었습니다:
+
+1. **깨진 화면**: 알아볼 수 없는 문자/줄이 표시됨.
+2. **완전한 흰 화면**: 배경도 내용도 구분 없이 전체가 흰색 (백라이트는
+   켜져 있음). 이는 `readID()`가 드라이버 인식에 실패해서 초기화 명령이
+   아예 전달되지 않았을 때의 증상과 일치함 (아래 참고).
+3. **흰 배경 + 흐릿한 블록**: 전체적으로 흰 배경이지만, 그 뒤로 텍스트로
+   읽히지는 않는 흐릿한 블록 형태가 보임. 일부 초기화/그리기 명령은
+   전달됐지만 나머지가 손상된 것으로 보이는 상태.
+
+정상 상태는 검정 배경에 흰색 글자/도형이 또렷하게 나오는 것입니다.
 
 #### 증상
 
@@ -28,25 +45,58 @@
 - `MCUFRIEND_kbv::reset()`이 이미 리셋 펄스를 유지하고 진행 전에
   대기(약 50~100ms)한다는 것을 확인했습니다. 즉 리셋 펄스 자체가 너무
   짧은 건 아니었습니다.
+- **`readID()`가 신뢰할 수 없다는 것을 발견**: `readID()`는 8비트 버스를
+  통해 LCD에서 값을 읽어오는 동작인데, 이 읽기 동작 자체가 불안정해서
+  가끔 잘못된 ID(또는 인식 불가 값)를 반환하는 것을 확인했습니다. 이미
+  확인된 ID(`0x9341`)를 `tft.readID()` 대신 코드에 직접 하드코딩하니 —
+  일부 경우에는(예: 가장 단순한 `hello_world_test`) 문제가 해결되어
+  선명하게 나왔습니다. 하지만 그림을 더 많이 그리는 스케치
+  (`paint_touch_demo`, `ili9341_shield`)에서는 ID를 하드코딩해도 흐릿한
+  증상이 계속 재발했습니다 — 즉 `readID()` 불안정성은 실제 문제였지만
+  유일한 원인은 아니었습니다.
+- 같은 코드(`hello_world_test`, ID 하드코딩됨)를 전원 차단 없이 연속으로
+  재업로드했을 때 **한 번은 정상, 다음번엔 비정상**으로 나온 것을
+  확인했습니다 — 코드 차이가 아니라 매번 결과가 달라지는 비결정적
+  동작임을 보여줍니다.
+- 이전에 효과가 있었던 "약 5~10분 전원 차단" 방법을 다시 시도했지만,
+  이번에는 **효과가 없었습니다** — 예전에는 통했던 복구 방법이 더 이상
+  통하지 않는 것으로 보아 상태가 악화되고 있을 가능성이 있습니다.
 
-#### 유력한 가설 (미확인)
+#### 배제한 원인 (호스트 쪽은 모두 배제됨)
 
-*로직 레벨* 리셋(RESET 핀, 또는 `avrdude`가 트리거하는 ATmega 리셋)으로는
-해결되지 않지만 전원을 한동안 완전히 제거하면 해결된다는 점에서, 이는
-디지털 문제가 아니라 아날로그/전원단 문제로 보입니다 — 예를 들어 패널
-내부의 바이어스/부스트 회로(저가형 TFT 패널에서 LCD 글라스 구동 전압이나
-백라이트 부스트를 만드는 데 흔히 쓰임)에 전원을 공급하는 벌크 커패시터가
-완전히 방전되어야 패널 자체의 전원 인가 시퀀스가 제대로 동작하는 것일 수
-있습니다. RESET 핀은 디지털 레지스터 상태만 리셋할 뿐, 그런 종류의
-아날로그 전원단은 건드리지 못합니다. 이는 소프트웨어만으로는 재업로드 후
-깨끗한 재초기화를 확실하게 강제할 수 없고, 전원을 제거해야만 해결된다는
-것을 의미합니다.
+문제를 좁히기 위해 호스트/연결 쪽 변수를 하나씩 바꿔가며 테스트했지만
+모두 동일한 증상이 재현되었습니다:
+
+- **Arduino 보드 자체를 다른 보드로 교체** → 동일한 증상 재현.
+- **다른 USB 포트로 연결** → 동일한 증상 재현.
+- **FPC(연성 케이블) 커넥터 점검** → 육안상 이상 없음, 재장착해도 동일.
+- **시야각을 바꿔가며 확인** → 각도와 무관하게 동일하게 흐릿함(TN 패널의
+  좁은 시야각 문제가 아님).
+
+즉 Arduino 보드, USB 케이블/포트, FPC 연결, 시야각은 모두 원인에서
+배제되었고, 남은 공통 변수는 **쉴드(TFT 패널) 자체**뿐입니다.
+
+#### 최종 결론 (미해결)
+
+*로직 레벨* 리셋이나 ID 하드코딩만으로는 완전히 해결되지 않고, 호스트
+쪽 변수를 모두 배제한 상태에서도 재현된다는 점, 그리고 한때 효과가
+있었던 "긴 전원 차단" 복구법마저 나중에는 통하지 않게 됐다는 점을
+종합하면 — 이는 **쉴드 내부의 아날로그 전원단(예: LCD 바이어스/부스트
+회로의 벌크 커패시터, 또는 8비트 버스의 특정 신호 무결성)에 있는
+하드웨어 결함이며, 시간이 지나면서(혹은 오늘 반복된 전원 인가/케이블
+작업으로) 악화되고 있는 것**으로 보입니다. 이 시점에서는 추가적인
+소프트웨어 수정으로 안정적으로 해결하기는 어려워 보이며, 쉴드 교체가
+필요할 수 있습니다.
 
 #### 실용적인 결론
 
-새 펌웨어를 올린 뒤 화면이 이상하게 나온다면, 재업로드나 리셋 호출을
-더 추가하는 데 시간을 낭비하지 말고 — **전원을 분리한 채 약 5분 정도
-기다렸다가** 다시 연결하세요.
+- 새 펌웨어를 올린 뒤 화면이 이상하게 나온다면, 우선 **전원을 분리한 채
+  5~10분 정도 기다렸다가** 다시 연결해보세요 — 예전에는 이걸로 대부분
+  해결됐습니다.
+- 그래도 해결되지 않는다면, 이는 재업로드나 리셋 호출로 고칠 수 있는
+  문제가 아니라 **쉴드 하드웨어 결함**일 가능성이 높습니다. 이 경우
+  다른 쉴드로 교체해서 같은 펌웨어가 정상 동작하는지 확인해보는 것이
+  가장 확실한 다음 단계입니다.
 
 ### LCD가 활성화된 상태에서 터치 입력이 감지되지 않음 (해결된 것으로 보임)
 
@@ -124,21 +174,27 @@
 
 ## English
 
-### Display can come up garbled after re-flashing - needs a long power-off, not just a reset
+### Display can come up garbled/hazy/white after re-flashing - likely a shield hardware fault (unresolved)
 
-**Status:** works around with a manual power cycle; not fixable from
-firmware as far as we could tell.
+**Status:** unresolved. Every software-side avenue was tried; what's left
+pointing to is a hardware defect in the shield itself, which appears to
+be getting worse over time. Below: the three symptom variants, what was
+tried, and the host-side causes that were ultimately ruled out.
 
-#### Symptom
+#### Symptom (three variants)
 
-After uploading a new sketch (this reproduced with several different
-sketches, not just one), the panel sometimes comes up showing garbled
-text/extra lines instead of the expected screen. Re-uploading again over
-`avrdude` does not fix it. A quick unplug/replug of the USB cable does
-not reliably fix it either. What **does** fix it is disconnecting power
-completely and waiting long enough before reconnecting — empirically,
-waiting **around 5 minutes** reliably brought the display back; shorter
-waits (tens of seconds) were not always enough.
+Different-looking symptoms were observed that appear to share the same
+root cause:
+
+1. **Garbled screen**: unreadable characters/extra lines.
+2. **Fully white screen**: no visible content at all, uniformly white
+   (backlight still on). This matches what happens when `readID()` fails
+   to identify the driver, so no init commands ever get sent (see below).
+3. **White background with hazy blocks**: mostly white, with blurry
+   block shapes visible behind it that don't read as text. Some
+   init/draw commands seem to get through while others are corrupted.
+
+Normal operation is a black background with crisp white text/shapes.
 
 #### What was tried
 
@@ -151,26 +207,60 @@ waits (tens of seconds) were not always enough.
 - Confirmed `MCUFRIEND_kbv::reset()` already holds the reset pulse and
   waits (~50-100ms) before proceeding, i.e. the reset pulse itself is
   not too short.
+- **Discovered `readID()` is unreliable**: `readID()` reads a value back
+  from the LCD over the 8-bit bus, and that read-back itself proved
+  flaky, occasionally returning a wrong/unrecognized ID. Hardcoding the
+  already-confirmed ID (`0x9341`) instead of calling `tft.readID()`
+  fixed it in some cases (e.g. the minimal `hello_world_test`), but the
+  hazy symptom kept recurring in sketches that draw more
+  (`paint_touch_demo`, `ili9341_shield`) even with the ID hardcoded — so
+  `readID()` unreliability was real, but not the only cause.
+- Re-uploading the exact same code (`hello_world_test`, ID hardcoded)
+  back-to-back with no power cycle in between produced **working once,
+  broken the next time** — i.e. non-deterministic behavior with
+  identical code, not a code difference.
+- Retried the "~5-10 minute power-off" recovery that had worked before;
+  this time it **did not help** — a previously-working recovery method
+  no longer working suggests the condition is worsening.
 
-#### Leading hypothesis (unconfirmed)
+#### Causes ruled out (all host-side factors eliminated)
 
-Since a *logic-level* reset (the RESET pin, or the ATmega reset that
-`avrdude` triggers) doesn't fix it, but fully removing power for a while
-does, this looks like an analog/power-rail issue rather than a digital
-one - e.g. a bulk capacitor feeding the panel's internal bias/boost
-circuitry (common on cheap TFT panels for generating the LCD glass drive
-voltage or backlight boost) that needs to fully discharge before the
-panel's own power-on sequence behaves correctly. The RESET pin only
-resets digital register state, not that kind of analog supply. This
-would mean firmware cannot reliably force a clean re-init after a
-software-only reset; only removing power resolves it.
+To narrow this down, host/connection variables were swapped one at a
+time; the same symptom reproduced every time:
+
+- **Swapped the Arduino board itself** for a different one → same
+  symptom.
+- **Switched to a different USB port** → same symptom.
+- **Inspected the FPC (flex cable) connector** → looked fine physically,
+  reseating it made no difference.
+- **Checked from multiple viewing angles** → equally hazy regardless of
+  angle (not a narrow-viewing-angle TN panel artifact).
+
+That rules out the Arduino board, USB cable/port, FPC connection, and
+viewing angle. The only remaining common factor is **the shield (TFT
+panel) itself**.
+
+#### Conclusion (unresolved)
+
+Neither a logic-level reset nor hardcoding the ID fully fixes this, it
+reproduces with every host-side variable ruled out, and a previously
+effective recovery method (long power-off) stopped working. Taken
+together, this points to **a hardware fault inside the shield's analog
+supply (e.g. a bulk capacitor in the LCD bias/boost circuit, or bus
+signal integrity) that appears to be worsening over time** (or from
+today's repeated power/cable handling). At this point further software
+changes are unlikely to fix this reliably; the shield itself may need to
+be replaced.
 
 #### Practical takeaway
 
-If the screen looks wrong after flashing new firmware, don't waste time
-re-uploading or adding more reset calls - disconnect power and wait
-**around 5 minutes** (not just a quick unplug/replug) before
-reconnecting.
+- If the screen looks wrong after flashing new firmware, first try
+  disconnecting power and waiting **5-10 minutes** before reconnecting -
+  this used to resolve most cases.
+- If that no longer helps, this is likely not something a re-upload or
+  reset call can fix - it's probably a shield hardware fault. The most
+  conclusive next step would be trying the same firmware on a different
+  shield.
 
 ### Touch input did not register while the LCD is active (appears resolved)
 

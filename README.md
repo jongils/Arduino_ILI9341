@@ -13,11 +13,15 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 
 ### 상태
 
-- 디스플레이: 정상 동작 (단, 재업로드 후 화면이 깨지면 전원을 뽑고
-  **약 5분 정도** 기다렸다가 다시 연결해야 함 — `docs/known-issues.md` 참고)
-- 백라이트 ON/OFF (하드웨어 개조 후): 정상 동작
-- 터치 입력: 동작하는 것으로 확인됨 (`tft.reset()` 추가로 해결된 것으로
-  보임); 좌표 보정은 아직 조정 필요 — `docs/known-issues.md` 참고
+- 디스플레이: **불안정 (미해결)** — 정상 동작할 때도 있지만 재업로드 후
+  깨진 화면/흰 화면/흐릿한 화면이 나오기도 함. Arduino 보드, USB
+  포트/케이블, FPC 커넥터, 시야각을 모두 배제했고, 남은 원인은 **쉴드
+  자체의 하드웨어 결함**으로 추정됨(시간이 지나며 악화되는 것으로 보임).
+  `docs/known-issues.md` 참고.
+- 백라이트 ON/OFF (하드웨어 개조 후): 정상 동작 (디스플레이가 정상일 때
+  기준)
+- 터치 입력: 정상 동작 확인됨 (`tft.reset()` 추가 + ID 하드코딩으로
+  개선); 좌표 보정은 아직 조정 필요 — `docs/known-issues.md` 참고
 
 ### 하드웨어
 
@@ -67,12 +71,15 @@ touch input (see **Status** below).
 
 ### Status
 
-- Display: working (if the screen looks garbled after re-flashing,
-  disconnect power and wait **around 5 minutes** before reconnecting —
-  see `docs/known-issues.md`)
-- Backlight ON/OFF (post hardware-mod): working
-- Touch input: confirmed working (adding `tft.reset()` appears to have
-  fixed it); coordinate calibration still needs tuning — see
+- Display: **unstable (unresolved)** — works some of the time, but can
+  come up garbled/white/hazy after re-flashing. The Arduino board, USB
+  port/cable, FPC connector, and viewing angle have all been ruled out;
+  what's left points to **a hardware fault in the shield itself**
+  (appears to be getting worse over time). See `docs/known-issues.md`.
+- Backlight ON/OFF (post hardware-mod): working (when the display is in
+  a good state)
+- Touch input: confirmed working (`tft.reset()` plus hardcoding the
+  driver ID helped); coordinate calibration still needs tuning — see
   `docs/known-issues.md`
 
 ### Hardware
