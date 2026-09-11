@@ -61,6 +61,14 @@
 - 이전에 효과가 있었던 "약 5~10분 전원 차단" 방법을 다시 시도했지만,
   이번에는 **효과가 없었습니다** — 예전에는 통했던 복구 방법이 더 이상
   통하지 않는 것으로 보아 상태가 악화되고 있을 가능성이 있습니다.
+- **그리기 명령의 유무로 증상을 분리**: `setup()`에서 초기화(`tft.begin()`,
+  `tft.setRotation()`)만 하고 `loop()`에서 아무것도 그리지 않으면 —
+  **선명한 흰색 화면**이 나옵니다(패널 자체와 초기화는 정상이라는 뜻).
+  하지만 `tft.fillScreen(TFT_BLACK)` 하나만 추가해도(텍스트 없이) —
+  즉시 흐릿한 증상이 재현됩니다. 즉 문제는 초기화 명령(가끔, 느리게
+  발생)이 아니라 **대량의 픽셀을 빠르게 연속으로 쓰는 동작**에서만
+  나타납니다. 이는 짧은 시간에 많은 전류가 필요한 상황에서 전원
+  공급이 순간적으로 처지는(디커플링 부족) 시나리오와 잘 맞습니다.
 
 #### 배제한 원인 (호스트 쪽은 모두 배제됨)
 
@@ -222,6 +230,15 @@ Normal operation is a black background with crisp white text/shapes.
 - Retried the "~5-10 minute power-off" recovery that had worked before;
   this time it **did not help** — a previously-working recovery method
   no longer working suggests the condition is worsening.
+- **Isolated the symptom by presence of drawing**: with `setup()` doing
+  only `tft.begin()`/`tft.setRotation()` and `loop()` drawing nothing,
+  the screen comes up **crisp white** (the panel and its init are fine).
+  Adding just `tft.fillScreen(TFT_BLACK)` (no text) immediately
+  reproduces the hazy symptom. So the problem isn't the init commands
+  (infrequent, slow) — it only shows up during **bulk, fast, sustained
+  pixel writes**. That fits a scenario where power delivery briefly sags
+  under the higher instantaneous current draw of rapid bus toggling
+  (insufficient decoupling), corrupting some of the writes.
 
 #### Causes ruled out (all host-side factors eliminated)
 
