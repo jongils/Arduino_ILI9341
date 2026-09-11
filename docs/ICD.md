@@ -105,6 +105,16 @@ graph LR
 개조 없이는 Arduino에서 백라이트를 끌 방법이 전혀 없습니다(해당 회로에
 MCU 핀이 전혀 물려 있지 않기 때문).
 
+> **제조사 User Manual에서 확인된 근거**: 제조사가 제공하는 C51/STM32용
+> 참고 코드에는 각각 `//sbit LCD_BL=P3^2;` (C51), `//#define LED 4`
+> (STM32)처럼 백라이트 제어 신호가 **주석 처리**되어 있고, 주석에
+> "제어가 필요 없으면 3.3V에 연결하라"고 명시되어 있습니다. 즉 이
+> 쉴드는 설계상 백라이트를 MCU로 제어할 수 있는 옵션이 있지만, 우리가
+> 실제 사용하는 UNO용 20핀 헤더에는 이 `LCD_BL` 신호가 아예 포함되어
+> 있지 않습니다 — 즉 PCB 위 어딘가의 솔더 패드/점퍼로만 존재하며,
+> 기본 연결 전압은 **3.3V일 가능성이 높습니다**(자료마다 5V로도
+> 언급되므로 실제 배선은 실측 확인 필요).
+
 1. UNO의 전원을 끄고 분리합니다.
 2. 쉴드 PCB 뒷면에서 백라이트 LED 핀 근처의 솔더 점퍼 패드나 절단 가능한
    트레이스를 찾습니다(보통 `LED`, `BL`, `LITE` 등으로 실크스크린 표기되어
@@ -231,6 +241,16 @@ graph LR
 By default `LED+` is hard-wired to the 5V (or 3.3V) rail on the shield PCB —
 there is no way to turn the backlight off from the Arduino without this
 modification, since no MCU pin is in that circuit at all.
+
+> **Confirmed from the manufacturer's User Manual**: the manufacturer's
+> reference code for C51 and STM32 both have the backlight-control signal
+> commented out - `//sbit LCD_BL=P3^2;` (C51) and `//#define LED 4`
+> (STM32) - with a comment saying "if you do not need control, connect
+> 3.3V". So this shield family is designed with an optional MCU-controlled
+> backlight signal, but it isn't present on the 20-pin header we actually
+> use for the UNO - it only exists as a solder pad/jumper somewhere on the
+> PCB, and the default tie-off is most likely **3.3V** (some material also
+> says 5V, so verify by measurement on the actual board).
 
 1. Power off and disconnect the UNO.
 2. Inspect the back of the shield PCB near the backlight LED pin for a
