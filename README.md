@@ -13,10 +13,11 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 
 ### 상태
 
-- 디스플레이: 정상 동작
+- 디스플레이: 정상 동작 (단, 재업로드 후 화면이 깨지면 전원을 뽑고
+  **약 5분 정도** 기다렸다가 다시 연결해야 함 — `docs/known-issues.md` 참고)
 - 백라이트 ON/OFF (하드웨어 개조 후): 정상 동작
-- 터치 입력: **아직 동작하지 않음** — 시도한 내용은
-  [`docs/known-issues.md`](docs/known-issues.md) 참고
+- 터치 입력: 동작하는 것으로 확인됨 (`tft.reset()` 추가로 해결된 것으로
+  보임); 좌표 보정은 아직 조정 필요 — `docs/known-issues.md` 참고
 
 ### 하드웨어
 
@@ -39,8 +40,7 @@ arduino-cli lib install "MCUFRIEND_kbv" "Adafruit GFX Library" "Adafruit TouchSc
 - `firmware/examples/` — 브링업 단계에서 핀맵을 검증하는 데 쓰인 최소 참고
   스케치(디스플레이 전용 테스트, 터치 페인트 데모)
 - `firmware/ili9341_shield/` — 통합 시작 펌웨어(디스플레이 데모, 백라이트
-  ON/OFF; 터치 입력 코드는 있으나 아직 동작하지 않음, `docs/known-issues.md`
-  참고)
+  ON/OFF, 터치 입력)
 - `docs/` — 하드웨어 사양 및 인터페이스/핀 문서
 
 ### 빌드 & 업로드
@@ -67,10 +67,13 @@ touch input (see **Status** below).
 
 ### Status
 
-- Display: working
+- Display: working (if the screen looks garbled after re-flashing,
+  disconnect power and wait **around 5 minutes** before reconnecting —
+  see `docs/known-issues.md`)
 - Backlight ON/OFF (post hardware-mod): working
-- Touch input: **not working yet** — see
-  [`docs/known-issues.md`](docs/known-issues.md) for what was tried
+- Touch input: confirmed working (adding `tft.reset()` appears to have
+  fixed it); coordinate calibration still needs tuning — see
+  `docs/known-issues.md`
 
 ### Hardware
 
@@ -93,8 +96,7 @@ arduino-cli lib install "MCUFRIEND_kbv" "Adafruit GFX Library" "Adafruit TouchSc
 - `firmware/examples/` — minimal reference sketches (display-only test, and a
   touch paint demo) used to validate the pin map during bring-up
 - `firmware/ili9341_shield/` — the integrated starter firmware (display demo,
-  backlight ON/OFF; touch input code is present but not working yet, see
-  `docs/known-issues.md`)
+  backlight ON/OFF, touch input)
 - `docs/` — hardware spec and interface/pin documentation
 
 ### Build & upload

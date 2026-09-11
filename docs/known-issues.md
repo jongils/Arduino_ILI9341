@@ -13,7 +13,9 @@
 재현됨), 패널이 가끔 예상한 화면 대신 깨진 텍스트/여분의 줄을 표시하며
 켜집니다. `avrdude`로 다시 업로드해도 고쳐지지 않습니다. USB 케이블을
 빠르게 뽑았다 꽂아도 안정적으로 고쳐지지 않습니다. **효과가 있는 것**은
-오랜 시간(수십 초) 전원을 완전히 분리했다가 다시 연결하는 것입니다.
+전원을 완전히 분리하고 충분히 기다렸다가 다시 연결하는 것입니다 —
+실측으로는 **약 5분 정도** 기다렸을 때 안정적으로 정상 화면이 나오는
+것을 확인했습니다 (수십 초 정도로는 부족할 수 있습니다).
 
 #### 시도한 것
 
@@ -43,29 +45,37 @@
 #### 실용적인 결론
 
 새 펌웨어를 올린 뒤 화면이 이상하게 나온다면, 재업로드나 리셋 호출을
-더 추가하는 데 시간을 낭비하지 말고 — 잠깐이 아니라 충분히 오랫동안
-전원을 분리했다가 다시 연결하세요.
+더 추가하는 데 시간을 낭비하지 말고 — **전원을 분리한 채 약 5분 정도
+기다렸다가** 다시 연결하세요.
 
-### LCD가 활성화된 상태에서 터치 입력이 감지되지 않음
+### LCD가 활성화된 상태에서 터치 입력이 감지되지 않음 (해결된 것으로 보임)
 
-**상태:** 미해결, 보류. 디스플레이와 백라이트 ON/OFF는 정상 동작하지만,
-현재 통합 펌웨어에서 터치 입력은 동작하지 않습니다.
+**상태:** 해결된 것으로 보임. 근본 원인은 `displayInit()`/`tft.begin()`
+이전에 `tft.reset()`(하드웨어 리셋 핀 토글) 호출이 빠져있던 것으로
+추정됩니다. 이 호출을 추가한 뒤 `firmware/examples/paint_touch_demo`에서
+터치가 정상적으로 그림을 그리는 것을 확인했습니다(좌표 보정값은 아직
+정밀하지 않음 — 아래 "남은 작업" 참고). `firmware/ili9341_shield`도 같은
+`touch.cpp`/`display.cpp`를 사용하므로 동일하게 동작할 것으로 예상되지만,
+디스플레이가 별도의 화면 깨짐 이슈(위 항목 참고)를 겪는 바람에 통합
+펌웨어에서 백라이트 토글 버튼으로 독립적으로 재확인하지는 못했습니다.
 
-#### 증상
+#### 원래 증상 (해결 전)
 
 `displayInit()`가 실행된 이후로는 `touchRead()`(`firmware/ili9341_shield/touch.cpp`)가
-유효한 터치를 전혀 보고하지 않습니다. 독립적으로 다음을 확인했습니다:
+유효한 터치를 전혀 보고하지 않았습니다. 독립적으로 다음을 확인했습니다:
 
 - LCD를 초기화하지 **않은** 상태에서 `Adafruit TouchScreen` 라이브러리로
   핀 `XP=6, YP=A1, XM=A2, YM=7`을 읽으면 정상 동작합니다: 대기 상태에서는
   압력값 `z=0`, 실제로 터치하면 `z`가 수백에서 수천 초반까지 나옵니다.
 - `tft.begin()`을 호출한 뒤(이후 아무것도 그리지 않아도)에는, 압력 계산에
-  사용되는 동일한 핀 읽기값이 터치 여부와 무관하게 `z=0`으로 나옵니다(또는
+  사용되는 동일한 핀 읽기값이 터치 여부와 무관하게 `z=0`으로 나왔습니다(또는
   압력 계산에 필요한 중간 아날로그 읽기값이 `0`에 고정됨). 이는
   `Adafruit TouchScreen` 라이브러리와, 같은 압력 감지 기법을 직접 재구현한
-  코드 양쪽에서 모두 확인됐습니다.
+  코드 양쪽에서 모두 확인됐습니다. **이 테스트들은 모두 `tft.reset()`을
+  추가하기 전에 작성된 것으로, 지금 돌이켜보면 이게 원인이었을 가능성이
+  높습니다.**
 
-#### 배제한 원인
+#### 당시 배제했던 원인 (참고용)
 
 - **핀 배선이 틀림.** `MCUFRIEND_kbv`의 `diagnose_Touchpins` 예제로 핀
   페어링(`A1`/`D7`, `A2`/`D6`)을 확인했으며, 이는 설치된 `MCUFRIEND_kbv`
@@ -89,40 +99,26 @@
   신호는 핀에 실제로 존재하지만, 이 상황에서 `analogRead()`가 이를
   반영하지 못하고 있습니다.
 
-#### 유력한 가설 (미확인)
+당시 세웠던 가설은 `MCUFRIEND_kbv`의 패널 초기화 과정에서 AVR 레벨의
+상태가 바뀌어 `analogRead()`가 실제 핀 전압을 반영하지 못한다는
+것이었는데, 결과적으로 이는 정확히 `tft.reset()`이 빠져서 패널이
+깨끗한 초기 상태로 시작하지 못했기 때문이었을 가능성이 높습니다 —
+즉 하드웨어 결함이 아니라 초기화 코드 누락이었던 것으로 보입니다.
 
-`MCUFRIEND_kbv`의 패널 초기화(`tft.begin()`) 과정에서 AVR 레벨의 상태 —
-레지스터, 타이밍 가정, 또는 공유되는 `PORTC`/ADC 서브시스템의 다른 핀
-상태 — 가 바뀌어서, 실제 핀 전압은 외부 계측기로 정상 확인되는데도 이
-애플리케이션에서만 `analogRead()`가 이를 반영하지 못하게 되는 것으로
-보입니다. 근본 원인은 찾지 못했습니다; 더 좁히려면 오실로스코프로 신호를
-직접 확인(AVR 쪽 샘플링 문제인지 확인)하거나, 쉴드의 회로도/PCB를
-확인(제어 라인에 버퍼나 레벨시프터 IC가 있는지 배제)해야 할 것입니다.
+#### 현재 펌웨어 상태 및 남은 작업
 
-라이브러리 제작자가 만든 공식 보정 도구
-(`MCUFRIEND_kbv/examples/TouchScreen_Calibr_native`, LCD가 활성화된
-상태와 공존하도록 만들어진 패치된 `TouchScreen_kbv` 클래스를 포함)도 더
-신뢰할 수 있는 진단 수단으로 시도해봤지만, 이 보드에서는 화면이
-깨져버려서 결론을 낼 만큼 진행하지 못했습니다.
-
-#### 현재 펌웨어 동작
-
-`firmware/ili9341_shield/touch.cpp`에는 위에서 설명한 핀맵과 압력 임계값
-수정 사항이 그대로 남아있습니다(원래 가정보다 개선된 것은 맞지만, 그것만
-으로는 충분하지 않습니다). 이 문제가 해결되기 전까지는 화면에 그려지는
-백라이트 토글 버튼이 터치에 반응하지 않습니다 — 터치가 고쳐지기 전에
-백라이트 ON/OFF가 필요하다면, 당분간은 다른 방법(예: 임시로 하드코딩된
-호출, 또는 예비 핀에 연결한 물리 버튼)으로 트리거해야 합니다.
-
-#### 제안하는 다음 단계 (아직 시도 안 함)
-
-- 쉴드의 앞/뒷면을 촬영해서 Arduino 헤더와 LCD/터치 커넥터 사이에
-  로직 레벨 시프터/버퍼 IC(흔히 74HC245/74LVC245 계열의 20핀 부품)가
-  있는지 확인.
-- 정확한 쉴드 제품/모델을 확인해서 회로도를 찾기.
-- `analogRead()` 호출 중에 오실로스코프로 `A2`/`XM` 라인을 직접
-  프로빙(ADC 변환 구간을 로직 애널라이저로 캡처)해서, AVR이 실제로
-  멀티미터가 보는 것과 다른 핀 상태를 샘플링하고 있는지 확인.
+- `firmware/ili9341_shield/touch.cpp`와 `firmware/examples/paint_touch_demo`
+  모두 검증된 핀맵, 압력 임계값, 그리고 `tft.reset()` 호출을 포함하고
+  있습니다.
+- **좌표 보정이 아직 정밀하지 않습니다** — 터치는 되지만 누른 위치와
+  실제로 그려지는 위치가 조금 어긋납니다. `touch.cpp`/`paint_touch_demo.ino`의
+  `TS_MINX/TS_MAXX/TS_MINY/TS_MAXY`(원시 ADC 보정값)를 이 보드에 맞게
+  다시 측정해서 조정하면 해결될 것으로 보이는, 일반적인 저항막 터치
+  보정 작업입니다.
+- `firmware/ili9341_shield`의 백라이트 토글 버튼은 같은 터치 코드를
+  쓰므로 정상 동작할 것으로 예상되지만, 별도의 화면 깨짐 이슈(위 항목)
+  때문에 아직 독립적으로 재확인하지 못했습니다 — 화면이 정상일 때
+  다시 확인이 필요합니다.
 
 ---
 
@@ -140,7 +136,9 @@ sketches, not just one), the panel sometimes comes up showing garbled
 text/extra lines instead of the expected screen. Re-uploading again over
 `avrdude` does not fix it. A quick unplug/replug of the USB cable does
 not reliably fix it either. What **does** fix it is disconnecting power
-for an extended period (tens of seconds), then reconnecting.
+completely and waiting long enough before reconnecting — empirically,
+waiting **around 5 minutes** reliably brought the display back; shorter
+waits (tens of seconds) were not always enough.
 
 #### What was tried
 
@@ -170,18 +168,26 @@ software-only reset; only removing power resolves it.
 #### Practical takeaway
 
 If the screen looks wrong after flashing new firmware, don't waste time
-re-uploading or adding more reset calls - disconnect power for a good
-while (not just a quick unplug/replug) and reconnect.
+re-uploading or adding more reset calls - disconnect power and wait
+**around 5 minutes** (not just a quick unplug/replug) before
+reconnecting.
 
-### Touch input does not register while the LCD is active
+### Touch input did not register while the LCD is active (appears resolved)
 
-**Status:** unresolved, deferred. Display and backlight ON/OFF work
-normally; touch input does not currently work on the integrated firmware.
+**Status:** appears resolved. The root cause was most likely a missing
+`tft.reset()` call before `displayInit()`/`tft.begin()`. After adding
+that call, touch was confirmed working (drawing responded to touch) in
+`firmware/examples/paint_touch_demo` — coordinate calibration still
+needs tuning, see "Current firmware status and remaining work" below.
+`firmware/ili9341_shield` uses the same `touch.cpp`/`display.cpp` and
+should behave the same way, but a separate display-corruption issue (see
+above) got in the way of independently re-confirming it via the
+integrated firmware's backlight toggle button.
 
-#### Symptom
+#### Original symptom (before the fix)
 
-`touchRead()` (in `firmware/ili9341_shield/touch.cpp`) never reports a
-valid touch once `displayInit()` has run. Verified independently:
+`touchRead()` (in `firmware/ili9341_shield/touch.cpp`) never reported a
+valid touch once `displayInit()` had run. Verified independently:
 
 - With the LCD **not** initialized, reading the touch panel with the
   `Adafruit TouchScreen` library at pins `XP=6, YP=A1, XM=A2, YM=7` works
@@ -191,9 +197,11 @@ valid touch once `displayInit()` has run. Verified independently:
   pin reads for the pressure calculation return `z=0` (or the intermediate
   analog reads code needs are stuck at `0`) regardless of touching the
   panel, using both the `Adafruit TouchScreen` library and a manual
-  reimplementation of the same pressure-sensing technique.
+  reimplementation of the same pressure-sensing technique. **All of this
+  testing was done before `tft.reset()` was added, which in hindsight was
+  likely the actual cause.**
 
-#### What was ruled out
+#### What was ruled out at the time (for reference)
 
 - **Wrong pins.** `MCUFRIEND_kbv`'s `diagnose_Touchpins` example confirmed
   the pin pairing (`A1`/`D7` and `A2`/`D6`); this matches the library's own
@@ -217,41 +225,24 @@ valid touch once `displayInit()` has run. Verified independently:
   pressed. The signal is present on the pin; `analogRead()` in this
   context is not reflecting it.
 
-#### Leading hypothesis (unconfirmed)
+The hypothesis at the time was that something in `MCUFRIEND_kbv`'s panel
+initialization changed AVR-level state so that `analogRead()` stopped
+reflecting the true pin voltage. In hindsight, this was most likely just
+the panel not starting from a clean state because `tft.reset()` was
+missing — i.e. a missing initialization call, not a hardware defect.
 
-Something in `MCUFRIEND_kbv`'s panel initialization (`tft.begin()`)
-changes AVR-level state — a register, timing assumption, or pin state
-elsewhere on the shared `PORTC`/ADC subsystem — that causes
-`analogRead()` specifically for this application to stop reflecting the
-true pin voltage, even though the voltage itself is verified correct with
-external instrumentation. This was not root-caused; it would need an
-oscilloscope on the signal (to see if it's an AVR-side sampling problem)
-and/or a look at the shield's schematic/PCB (to rule out a buffer or
-level-shifter IC on the control lines) to pin down further.
+#### Current firmware status and remaining work
 
-The library's own official calibration tool
-(`MCUFRIEND_kbv/examples/TouchScreen_Calibr_native`, which ships a patched
-`TouchScreen_kbv` class meant to coexist with an active LCD) was tried as
-a more authoritative diagnostic, but produced a corrupted/garbled display
-on this board and did not get far enough to give a conclusive answer.
-
-#### Current firmware behavior
-
-`firmware/ili9341_shield/touch.cpp` still contains the pin map and
-pressure-threshold fixes described above (they are correct improvements
-over the original assumptions, just not sufficient on their own). The
-backlight toggle button drawn on screen will not respond to touch until
-this is resolved — for now, backlight ON/OFF would need to be triggered
-some other way (e.g. temporarily via a hardcoded call, or a physical
-button wired to a spare pin) if needed before touch is fixed.
-
-#### Suggested next steps (not yet attempted)
-
-- Photograph the shield's front and back and check for a logic-level
-  shifter/buffer IC (commonly a 20-pin part like a 74HC245/74LVC245
-  family chip) between the Arduino header and the LCD/touch connector.
-- Identify the exact shield product/model to find its schematic.
-- Probe the `A2`/`XM` line with an oscilloscope during an `analogRead()`
-  call (a logic analyzer capturing the ADC conversion window) to see
-  whether the AVR is actually sampling a different pin state than a
-  multimeter sees.
+- Both `firmware/ili9341_shield/touch.cpp` and
+  `firmware/examples/paint_touch_demo` now include the verified pin map,
+  pressure threshold, and the `tft.reset()` call.
+- **Coordinate calibration still needs tuning** — touch registers, but
+  the drawn point is a bit off from where you actually press. This is an
+  ordinary resistive-touch calibration task: re-measure and adjust
+  `TS_MINX`/`TS_MAXX`/`TS_MINY`/`TS_MAXY` (the raw ADC calibration
+  constants) in `touch.cpp`/`paint_touch_demo.ino` for this specific
+  panel.
+- The backlight toggle button in `firmware/ili9341_shield` uses the same
+  touch code and should work, but hasn't been independently re-confirmed
+  yet because of the separate display-corruption issue above — retest
+  once the display is in a known-good state.
