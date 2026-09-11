@@ -1,4 +1,126 @@
-# Interface Circuit Diagram (ICD)
+# 인터페이스 회로도 (ICD) / Interface Circuit Diagram (ICD)
+
+## 한국어
+
+Arduino UNO와 2.4인치 ILI9341 쉴드 간의 신호 레벨 연결입니다. 이 쉴드는
+UNO 헤더에 직접 꽂는 방식으로, 아래 모든 신호는 UNO 자체 헤더 핀을 통해
+전달되며 디스플레이/터치/SD용 별도 배선은 없습니다.
+
+> LCD 제어/데이터 핀과 SD 핀은 이 쉴드 종류에 대한 문서와 `MCUFRIEND_kbv`
+> 라이브러리의 목표 핀맵에서 가져온 것으로, 개별적으로 실측하지는
+> 않았습니다. **터치 핀은 이 문서의 이전 버전에서 잘못되어 있었으며**
+> (`XP=D8, YP=A3, XM=A2, YM=D9`로 가정했었음), 실제 보드에서
+> `MCUFRIEND_kbv`의 `diagnose_Touchpins` 예제(풀업 저항을 테스트해 핀을
+> 자동으로 탐지)를 실행해 이후 수정되었습니다. 아래 터치 행은 신뢰할 수
+> 있지만, 다른 부분이 이상하게 동작한다면 멀티미터/실크스크린으로
+> 다시 확인하세요.
+
+### 핀맵
+
+| 기능 | 신호 | Arduino UNO 핀 |
+|---|---|---|
+| LCD 제어 | RESET | A4 |
+| LCD 제어 | CS | A3 |
+| LCD 제어 | RS / CD (데이터/명령) | A2 |
+| LCD 제어 | WR | A1 |
+| LCD 제어 | RD | A0 |
+| LCD 데이터 버스 | D0 | D8 |
+| LCD 데이터 버스 | D1 | D9 |
+| LCD 데이터 버스 | D2 | D2 |
+| LCD 데이터 버스 | D3 | D3 |
+| LCD 데이터 버스 | D4 | D4 |
+| LCD 데이터 버스 | D5 | D5 |
+| LCD 데이터 버스 | D6 | D6 |
+| LCD 데이터 버스 | D7 | D7 |
+| 터치 (저항막) | XP | D6 (검증됨) |
+| 터치 (저항막) | YP | A1 (검증됨) |
+| 터치 (저항막) | XM | A2 (검증됨) |
+| 터치 (저항막) | YM | D7 (검증됨) |
+| microSD | CS | D10 (미검증 — 보드 실크스크린 확인 필요) |
+| microSD | MOSI | D11 (하드웨어 SPI) |
+| microSD | MISO | D12 (하드웨어 SPI) |
+| microSD | SCK | D13 (하드웨어 SPI) |
+| 백라이트 (LED) | LED+ | 쉴드에서 5V/3.3V에 직결, 기본적으로 MCU 핀 없음 |
+
+터치 핀 XP/YM은 LCD 데이터 버스 라인 D6/D7과, YP/XM은 LCD 제어 라인
+WR/RS와 같은 핀을 공유합니다. 이는 이런 종류의 쉴드에서 의도된 설계입니다:
+같은 핀을 아날로그 입력으로 재사용해 터치를 읽은 뒤, 다시 LCD 버스
+출력으로 복원합니다. **LCD 쓰기와 터치 패널 읽기를 동시에 할 수 없습니다.**
+
+### 블록 다이어그램
+
+```mermaid
+graph LR
+    subgraph UNO["Arduino UNO"]
+        A0["A0 (RD)"]
+        A1["A1 (WR / 터치 YP)"]
+        A2["A2 (RS/CD / 터치 XM)"]
+        A3["A3 (CS)"]
+        A4["A4 (RESET)"]
+        A5["A5 (여유 핀)"]
+        D2_5["D2-D5 (LCD 버스)"]
+        D6["D6 (LCD 버스 / 터치 XP)"]
+        D7["D7 (LCD 버스 / 터치 YM)"]
+        D8_9["D8-D9 (LCD 버스)"]
+        D10_13["D10-D13 (SD: CS/MOSI/MISO/SCK)"]
+    end
+
+    subgraph SHIELD["2.4인치 ILI9341 쉴드 (UNO 헤더에 직결)"]
+        LCD["ILI9341 패널\n8비트 병렬"]
+        TOUCH["4선식 저항막 터치"]
+        SD["microSD 슬롯"]
+        LED["백라이트 LED"]
+    end
+
+    A0 --- LCD
+    A1 --- LCD
+    A2 --- LCD
+    A3 --- LCD
+    A4 --- LCD
+    D2_5 --- LCD
+    D6 --- LCD
+    D7 --- LCD
+    D8_9 --- LCD
+
+    A1 -.공유.-> TOUCH
+    A2 -.공유.-> TOUCH
+    D6 -.공유.-> TOUCH
+    D7 -.공유.-> TOUCH
+
+    D10_13 --- SD
+
+    PWR5V["UNO 5V 레일"] --> LED
+    LED -. "하드웨어 개조: 점퍼 절단,\nA5로 배선" .-> A5
+```
+
+### 백라이트 ON/OFF 하드웨어 개조 (소프트웨어 제어에 필요)
+
+기본적으로 `LED+`는 쉴드 PCB에서 5V(또는 3.3V) 레일에 직결되어 있어, 이
+개조 없이는 Arduino에서 백라이트를 끌 방법이 전혀 없습니다(해당 회로에
+MCU 핀이 전혀 물려 있지 않기 때문).
+
+1. UNO의 전원을 끄고 분리합니다.
+2. 쉴드 PCB 뒷면에서 백라이트 LED 핀 근처의 솔더 점퍼 패드나 절단 가능한
+   트레이스를 찾습니다(보통 `LED`, `BL`, `LITE` 등으로 실크스크린 표기되어
+   있으나, 정확한 라벨/위치는 제조사마다 다릅니다 — 범용 사진은 없으니
+   실제 보유한 보드를 직접 확인하세요).
+3. `LED+`가 더 이상 5V에 직접 연결되지 않도록 트레이스/점퍼를 절단합니다.
+4. `LED+`에서 예비 Arduino 핀으로 전선을 납땜합니다. `A5`를 권장합니다 —
+   위 디스플레이/터치/SD 배선 이후 완전히 비어있는 유일한 핀입니다.
+   (`D0`/`D1`도 비어있지만 USB 시리얼과 공유되므로, 런타임에 `Serial`을
+   쓰지 않는 경우가 아니라면 피하세요.)
+5. 펌웨어에서 그 핀을 `HIGH`로 구동하면 백라이트가 켜지고 `LOW`면
+   꺼집니다(ON/OFF만 필요하면 일반 디지털 I/O 핀으로 충분 — PWM 불필요).
+   이 프로젝트의 `firmware/ili9341_shield/backlight.h`가 이 용도로
+   `BACKLIGHT_PIN`을 정의하고 있으니, 다른 핀으로 배선했다면 이 값을
+   수정하세요.
+
+이 개조를 하기 전까지는 보드에 전원이 들어와 있는 한 펌웨어 동작과 무관하게
+백라이트가 항상 켜져 있습니다 — 이는 버그가 아니라 예상된 동작입니다.
+
+---
+
+## English
 
 Signal-level interconnect between the Arduino UNO and the 2.4" ILI9341
 shield. The shield is a direct plug-on shield: every signal below rides on
@@ -13,7 +135,7 @@ the UNO's own header pins, there is no loose wiring for display/touch/SD.
 > resistance. Trust the touch row below; still re-verify the rest with a
 > multimeter/silkscreen if something else misbehaves.
 
-## Pin map
+### Pin map
 
 | Function | Signal | Arduino UNO pin |
 |---|---|---|
@@ -46,7 +168,7 @@ panel is read by re-purposing those same pins as analog inputs, then
 restoring them to LCD-bus outputs afterward. **The LCD cannot be written to
 and the touch panel read at the same instant.**
 
-## Block diagram
+### Block diagram
 
 ```mermaid
 graph LR
@@ -92,7 +214,7 @@ graph LR
     LED -. "hardware mod: cut jumper,\nwire to A5" .-> A5
 ```
 
-## Backlight ON/OFF hardware modification (required for software control)
+### Backlight ON/OFF hardware modification (required for software control)
 
 By default `LED+` is hard-wired to the 5V (or 3.3V) rail on the shield PCB —
 there is no way to turn the backlight off from the Arduino without this
