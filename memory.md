@@ -108,6 +108,51 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/pain
   원인 미확인, 핵심 기능에는 영향 없음.
 - 자세한 조사 과정: [`docs/known-issues.md`](docs/known-issues.md)
 
+### 10. 페인트 데모: 팔레트/캔버스 경계 여백 추가 (완전히 동작 확인됨)
+
+`firmware/examples/paint_touch_demo`에 팔레트(왼쪽 34px)와 캔버스 사이에
+6px짜리 회색(`TFT_DARKGREY`) 데드존을 추가했습니다. 터치 좌표가 경계
+부근에서 오차가 있어, 여백 없이는 캔버스 획이 팔레트로 잘못 인식되거나
+그 반대의 경우가 생겼기 때문입니다. `drawCanvasDot()`이 원/지우개를
+그릴 때 이 경계를 넘어가지 않도록 왼쪽을 잘라내며, `loop()`은 데드존
+안의 터치는 무시합니다.
+
+### 11. sand_timer 예제: 세로 방향 모래시계 카운트다운 타이머 (완전히 동작 확인됨)
+
+`firmware/examples/sand_timer` — 독자적인 스케치(자체 `display.h`/`.cpp`
+포함, `MADCTL=0x48`로 세로 방향 240x320)로, 다음 기능이 모두 실제
+하드웨어에서 확인됨:
+
+- 하단에 1/5/10/30/60분 선택 버튼 5개(7-세그먼트 스타일 자체 제작 숫자
+  렌더링, "1"처럼 잉크가 좁은 숫자도 실제 잉크 폭 기준으로 정확히 중앙
+  정렬).
+- 상단에 부드러운 곡선(제곱근 이징)으로 그린 모래시계, 목(neck) 부분에
+  MM:SS 카운트다운을 표시하는 테두리 박스가 있어 그 자체로 목의 위치
+  표시 역할도 겸함.
+- 매초 모래 높이가 갱신되지만, 전체를 다시 그리지 않고 **표면이 실제로
+  이동한 행(row)만** 다시 칠해서 깜빡임을 최소화함(`drawSand()`는
+  증분 갱신, `drawSandFull()`은 타이머 시작 시 한 번만 쓰는 전체 갱신).
+  같은 이유로 시계 숫자도 박스 테두리는 한 번만 그리고(`drawClockFrame()`),
+  분/초 숫자는 값이 바뀔 때만 다시 그림(`drawClockDigits()`).
+- 목 부분 위/아래로 작은 노란 사각 파티클 4개가 150ms 간격으로 순환
+  이동하며 "모래가 떨어지는" 느낌을 줌 — 실제 모래 더미 시뮬레이션이
+  아니라 장식용 애니메이션.
+- 화면(버튼 영역 아닌 곳)을 터치하면 타이머 일시정지/재개.
+- 카운트다운 종료 시 화면 전체가 빨간색으로 바뀜.
+- 화면 가장자리 깜빡임(다른 예제에서도 나타난 이슈, 9번 항목 참고)을
+  가리기 위해 상/좌/우 가장자리에 3px 흰색 테두리를 그림(하단은 버튼
+  테두리가 이미 덮음).
+- 터치 보정은 세로 방향 기준으로 실측함(가로 예제와 달리 축이 바뀌지
+  않음): `TS_X_LEFT≈200`, `TS_X_RIGHT≈915`, `TS_Y_TOP≈953`,
+  `TS_Y_BOTTOM≈197`.
+
+#### 빌드/업로드
+
+```sh
+arduino-cli compile --fqbn arduino:avr:uno firmware/examples/sand_timer
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/sand_timer
+```
+
 ---
 
 ## English
@@ -223,3 +268,50 @@ modification, see `docs/ICD.md`).
   edge, but `paint_touch_demo` (same driver, no grid/button) never
   showed it - root cause not found, doesn't affect core functionality.
 - Full investigation: [`docs/known-issues.md`](docs/known-issues.md)
+
+### 10. Paint demo: added a palette/canvas boundary gap (fully confirmed working)
+
+Added a 6px grey (`TFT_DARKGREY`) dead zone between the palette (left
+34px) and the canvas in `firmware/examples/paint_touch_demo`. Touch
+coordinates have some error near the boundary, so without a gap a canvas
+stroke could register as a palette tap or vice versa. `drawCanvasDot()`
+clips its left edge so a pen/eraser stroke can't bleed across the
+boundary, and `loop()` ignores touches that land inside the dead zone.
+
+### 11. sand_timer example: portrait hourglass countdown timer (fully confirmed working)
+
+`firmware/examples/sand_timer` - a standalone sketch (own
+`display.h`/`.cpp`, `MADCTL=0x48` for portrait 240x320), with all of the
+following confirmed on real hardware:
+
+- Five preset duration buttons (1/5/10/30/60 min) along the bottom,
+  using a custom 7-segment-style digit renderer that centers by actual
+  ink width (so a narrow digit like "1" still looks centered).
+- A hourglass drawn with a smoothed, sqrt-eased curve at the top; the
+  neck holds a bordered box showing the MM:SS countdown, doubling as the
+  neck's visual marker.
+- The sand level is redrawn every second, but only the rows where the
+  surface actually moved get repainted - not the whole chamber - to
+  minimize flicker (`drawSand()` is the incremental per-tick update,
+  `drawSandFull()` is the one-time full redraw used when a timer starts).
+  The clock box border/colon are likewise drawn once
+  (`drawClockFrame()`), and the minute/second digits are only redrawn
+  when their value actually changes (`drawClockDigits()`).
+- Four small yellow particles cycle through short zones just above/below
+  the clock box every 150ms, giving a "falling sand" impression - purely
+  decorative, not a real sand simulation.
+- Touching the screen outside the button row pauses/resumes the timer.
+- The whole screen flashes red when the countdown reaches zero.
+- A 3px white border is drawn along the top/left/right screen edges to
+  mask the same edge-flicker issue seen elsewhere (see item 9); the
+  bottom edge is already covered by the button row's own borders.
+- Touch calibration was measured directly in portrait orientation (axes
+  are NOT swapped here, unlike the landscape examples):
+  `TS_X_LEFT≈200`, `TS_X_RIGHT≈915`, `TS_Y_TOP≈953`, `TS_Y_BOTTOM≈197`.
+
+#### Build/upload
+
+```sh
+arduino-cli compile --fqbn arduino:avr:uno firmware/examples/sand_timer
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/sand_timer
+```

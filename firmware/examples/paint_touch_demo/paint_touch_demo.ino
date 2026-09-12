@@ -14,6 +14,7 @@
 
 #include "display.h"
 #include <TouchScreen.h>
+#include <math.h>
 
 // Verified on the physical board with MCUFRIEND_kbv's diagnose_Touchpins
 // example - differs from the wiring assumed in earlier docs.
@@ -47,7 +48,31 @@ const uint16_t SWATCH_SIZE = 34; // 7 swatches * 34 fits the 240px height
 const uint8_t PEN_RADIUS = 3;
 const uint8_t ERASER_RADIUS = 8; // bigger than the pen, easier to erase with
 
+// Dead zone between the palette and the drawing canvas: touch coordinates
+// are noisy enough near the boundary that, without a gap, a stroke meant
+// for the canvas could register as a palette tap (or vice versa).
+const uint16_t PALETTE_GAP = 6;
+const uint16_t CANVAS_START = SWATCH_SIZE + PALETTE_GAP;
+
 uint16_t currentColor = TFT_RED;
+
+// Like displayFillCircle, but clips the left edge to the canvas (right of
+// the palette + gap) so a dot/eraser stroke near the boundary can't bleed
+// into the palette swatches.
+void drawCanvasDot(int16_t x0, int16_t y0, int16_t r, uint16_t color) {
+  for (int16_t dy = -r; dy <= r; dy++) {
+    int16_t dx = (int16_t)sqrt((float)r * r - (float)dy * dy);
+    int16_t left = x0 - dx;
+    int16_t width = 2 * dx + 1;
+    if (left < CANVAS_START) {
+      width -= (CANVAS_START - left);
+      left = CANVAS_START;
+    }
+    if (width > 0) {
+      displayFillRect(left, y0 + dy, width, 1, color);
+    }
+  }
+}
 
 // Palette runs down the left edge as a vertical strip (screen stays
 // landscape - only the palette's layout is vertical).
@@ -85,6 +110,10 @@ void setup() {
   displayInit();
   drawPalette();
   highlightSelected();
+
+  // Visible divider so the gap is distinguishable from black eraser
+  // strokes near the boundary (otherwise both look identical).
+  displayFillRect(SWATCH_SIZE, 0, PALETTE_GAP, displayHeight(), TFT_DARKGREY);
 }
 
 void loop() {
@@ -109,7 +138,10 @@ void loop() {
     }
     return;
   }
+  if (x < CANVAS_START) {
+    return; // dead zone between the palette and the canvas
+  }
 
   uint8_t radius = (currentColor == TFT_BLACK) ? ERASER_RADIUS : PEN_RADIUS;
-  displayFillCircle(x, y, radius, currentColor);
+  drawCanvasDot(x, y, radius, currentColor);
 }

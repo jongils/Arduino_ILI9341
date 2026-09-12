@@ -35,6 +35,14 @@
   나타나지 않았습니다. 근본 원인은 못 찾았지만, 격자/버튼 그리기 패턴과
   관련된 것으로 추정됩니다 — 핵심 기능에는 영향 없는 화면 품질 문제로
   남겨둡니다.
+- **같은 가장자리 깜빡임이 `firmware/examples/sand_timer`에서도 재현됨**:
+  이 예제는 화면을 계속 다시 그리는 애니메이션(모래시계)이라 특히 눈에
+  잘 띄었습니다. 근본 원인 수정 대신, 화면(버튼 영역 제외) 위/좌/우
+  가장자리에 3px 두께의 흰색 테두리를 그려서 깜빡이는 가장자리 픽셀
+  자체를 가리는 실용적인 우회책을 적용했습니다 (`drawTopEdgeBorder()`,
+  화면을 지울 때마다 다시 그림). 아래쪽 가장자리는 버튼 행 자체의
+  테두리가 이미 덮고 있어 별도 처리가 필요 없었습니다. 근본 원인 해결은
+  아니지만 육안상 깜빡임은 완전히 가려집니다.
 
 아래는 이 결론에 도달하기까지의 전체 조사 과정입니다.
 
@@ -323,6 +331,15 @@
   never showed it at all. Root cause not found; likely tied to the
   grid/button drawing pattern specifically. Left as an open cosmetic
   issue - doesn't affect core functionality.
+- **The same edge flicker reappeared in `firmware/examples/sand_timer`**:
+  this example redraws continuously (the hourglass animation), which made
+  it especially noticeable. Instead of fixing the root cause, a practical
+  workaround was applied: a 3px-thick white border is drawn along the
+  top/left/right edges of the screen (excluding the button row) to mask
+  the flickering edge pixels themselves (`drawTopEdgeBorder()`, redrawn
+  after every screen clear). The bottom edge didn't need separate
+  handling since the button row's own borders already cover it. Not a
+  root-cause fix, but the flicker is fully hidden visually.
 
 The rest of this document is the full investigation that led to this
 conclusion.
