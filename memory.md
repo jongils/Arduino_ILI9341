@@ -146,6 +146,24 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/pain
   않음): `TS_X_LEFT≈200`, `TS_X_RIGHT≈915`, `TS_Y_TOP≈953`,
   `TS_Y_BOTTOM≈197`.
 
+#### 버그 수정: 모래-시계 박스 겹침, 파티클이 빈 공간에서 계속 표시되던 문제
+
+두 가지 문제를 함께 해결함:
+
+1. 모래 채움 범위가 목(neck) 지점까지 그려졌는데, 시계 박스가 목보다
+   넓어서(박스 104px vs 목 부근 통로 폭) 아래쪽 모래가 다 차오르면
+   박스를 덮어버리고, 시간 비율 계산도 여전히 목 기준이라 위쪽 모래가
+   실제로는 아직 남았는데도 시각적으로 훨씬 일찍 다 빠진 것처럼 보임.
+   → 채움 범위와 시간 비율 계산 기준을 목이 아니라 **시계 박스 가장자리**
+   로 바꿈(`topSandRowAt()`/`bottomSandRowAt()`), 박스를 절대 침범하지
+   않으면서 카운트다운 진행률과 정확히 맞아떨어지게 함.
+2. 위쪽 파티클 존은 박스에 가장 가까운, 가장 나중에 비는 구간이라 실제
+   모래가 이미 다 빠진 뒤에도 파티클이 강제로 노란색을 계속 그려서
+   "빈 곳에서 모래가 떨어지는" 것처럼 보였음. → 위쪽 파티클은 실제로 그
+   위치에 모래가 남아있을 때만 그리도록 수정(`expectedChamberColor()`로
+   실제 상태 확인). 아래쪽 파티클은 그대로 유지(착지 전 공중에 있는
+   모래를 표현하는 것이므로 정상 동작).
+
 #### 빌드/업로드
 
 ```sh
@@ -308,6 +326,29 @@ following confirmed on real hardware:
 - Touch calibration was measured directly in portrait orientation (axes
   are NOT swapped here, unlike the landscape examples):
   `TS_X_LEFT≈200`, `TS_X_RIGHT≈915`, `TS_Y_TOP≈953`, `TS_Y_BOTTOM≈197`.
+
+#### Bug fixes: sand covering the clock box, particles showing over already-empty sand
+
+Two related problems, fixed together:
+
+1. The sand fill range extended all the way to the neck point, but the
+   clock box is wider than the pinched passage there (104px vs the
+   narrow neck), so a fully-risen bottom pile painted right over the box
+   - and the fraction-to-pixel mapping was still scaled to the
+   neck-to-cap distance, so the top chamber looked fully drained well
+   before the countdown actually finished. Fixed by rescaling both the
+   fillable range and the fraction math to stop at the **clock box's
+   edges** instead of the neck (`topSandRowAt()`/`bottomSandRowAt()`),
+   so the fill can never touch the box and stays in sync with the actual
+   time remaining.
+2. The top particle zone sits right next to the box - the last part of
+   the pile to drain - so once the real sand there was gone, the
+   particles kept forcing yellow anyway, looking like sand falling out
+   of empty space. Fixed by only drawing a top-zone particle when that
+   row genuinely still has sand (checked via `expectedChamberColor()`).
+   Bottom-zone particles are left unconditional, since they represent
+   sand still in transit before landing - showing them ahead of the bulk
+   fill there is correct.
 
 #### Build/upload
 

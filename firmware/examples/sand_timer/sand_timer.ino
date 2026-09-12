@@ -141,6 +141,12 @@ constexpr int16_t kClockGap = 4;
 constexpr int16_t kClockNumW = 2 * seven_seg::kDigitW + seven_seg::kSpacing;
 constexpr int16_t kClockContentW =
     kClockNumW + kClockGap + seven_seg::kThick + kClockGap + kClockNumW;
+
+// Top/first-after-bottom row of the clock box, set in setup() once neckY
+// is known. The sand fill must never paint over this box, so these mark
+// the hard boundary of each chamber's fillable area.
+int16_t clockBoxTop;
+int16_t clockBoxBottom;
 } // namespace layout
 
 using namespace layout;
@@ -205,14 +211,39 @@ void drawTopEdgeBorder() {
 // redoing a full redraw.
 float currentRemainingFraction = 1.0f;
 
+// Each chamber's fillable pixel range stops at the clock box, not at the
+// neck point itself - the box sits centered on the neck and is wider
+// than the pinched-in chamber there, so anything drawn past its edges
+// would paint straight over the box. Rescaling the fraction against this
+// shorter range (instead of the full neck-to-cap distance, then clamping)
+// also matters for timing: with a plain clamp, the visible pile hit the
+// clamp boundary well before the countdown actually finished, making the
+// top chamber look empty - and the sand particles kept "falling" there -
+// while real time was still left.
+int16_t topSandRowAt(float remainingFraction) {
+  int16_t top = hourglassTop + kOutlineThick;
+  int16_t bottom = clockBoxTop;
+  int16_t sandTop = bottom - (int16_t)(remainingFraction * (bottom - top));
+  if (sandTop < top) return top;
+  if (sandTop > bottom) return bottom;
+  return sandTop;
+}
+
+int16_t bottomSandRowAt(float remainingFraction) {
+  float elapsedFraction = 1.0f - remainingFraction;
+  int16_t top = clockBoxBottom;
+  int16_t bottom = hourglassBottom - kOutlineThick;
+  int16_t sandLevel = bottom - (int16_t)(elapsedFraction * (bottom - top));
+  if (sandLevel < top) return top;
+  if (sandLevel > bottom) return bottom;
+  return sandLevel;
+}
+
 uint16_t expectedChamberColor(int16_t y) {
-  if (y < neckY) {
-    int16_t sandTop = neckY - (int16_t)(currentRemainingFraction * (neckY - hourglassTop));
-    return (y >= sandTop) ? TFT_YELLOW : TFT_BLACK;
+  if (y < clockBoxTop) {
+    return (y >= topSandRowAt(currentRemainingFraction)) ? TFT_YELLOW : TFT_BLACK;
   }
-  float elapsedFraction = 1.0f - currentRemainingFraction;
-  int16_t sandLevel = hourglassBottom - (int16_t)(elapsedFraction * (hourglassBottom - neckY));
-  return (y >= sandLevel) ? TFT_YELLOW : TFT_BLACK;
+  return (y >= bottomSandRowAt(currentRemainingFraction)) ? TFT_YELLOW : TFT_BLACK;
 }
 
 int16_t lastSandTop = 0;   // top chamber's last-drawn sand-surface row
@@ -228,37 +259,17 @@ void fillBottomChamberRow(int16_t y, uint16_t color) {
   if (hw > 0) displayFillRect(hourglassCenterX - hw, y, 2 * hw, 1, color);
 }
 
-// Chamber fill rows must stay clear of the top/bottom caps (each
-// kOutlineThick rows tall) - the fill loops used to start only 2px in,
-// which was thinner than the 4px-thick cap and ate into it, erasing part
-// of the top border. Clamp so a full (fraction=1.0) top chamber or empty
-// bottom chamber never touches the cap.
-int16_t clampSandTop(int16_t sandTop) {
-  int16_t lo = hourglassTop + kOutlineThick;
-  if (sandTop < lo) return lo;
-  if (sandTop > neckY) return neckY;
-  return sandTop;
-}
-
-int16_t clampSandLevel(int16_t sandLevel) {
-  int16_t hi = hourglassBottom - kOutlineThick;
-  if (sandLevel > hi) return hi;
-  if (sandLevel < neckY) return neckY;
-  return sandLevel;
-}
-
 // Full redraw of both chambers - only needed when (re)starting a timer.
 void drawSandFull(float remainingFraction) {
   currentRemainingFraction = remainingFraction;
 
-  int16_t sandTop = clampSandTop(neckY - (int16_t)(remainingFraction * (neckY - hourglassTop)));
-  for (int16_t y = hourglassTop + kOutlineThick; y < neckY; y++) {
+  int16_t sandTop = topSandRowAt(remainingFraction);
+  for (int16_t y = hourglassTop + kOutlineThick; y < clockBoxTop; y++) {
     fillTopChamberRow(y, (y >= sandTop) ? TFT_YELLOW : TFT_BLACK);
   }
 
-  float elapsedFraction = 1.0f - remainingFraction;
-  int16_t sandLevel = clampSandLevel(hourglassBottom - (int16_t)(elapsedFraction * (hourglassBottom - neckY)));
-  for (int16_t y = neckY + 1; y < hourglassBottom - kOutlineThick; y++) {
+  int16_t sandLevel = bottomSandRowAt(remainingFraction);
+  for (int16_t y = clockBoxBottom; y < hourglassBottom - kOutlineThick; y++) {
     fillBottomChamberRow(y, (y >= sandLevel) ? TFT_YELLOW : TFT_BLACK);
   }
 
@@ -275,7 +286,7 @@ void drawSandFull(float remainingFraction) {
 void drawSand(float remainingFraction) {
   currentRemainingFraction = remainingFraction;
 
-  int16_t sandTop = clampSandTop(neckY - (int16_t)(remainingFraction * (neckY - hourglassTop)));
+  int16_t sandTop = topSandRowAt(remainingFraction);
   if (sandTop > lastSandTop) {
     for (int16_t y = lastSandTop; y < sandTop; y++) fillTopChamberRow(y, TFT_BLACK);
   } else if (sandTop < lastSandTop) {
@@ -283,8 +294,7 @@ void drawSand(float remainingFraction) {
   }
   lastSandTop = sandTop;
 
-  float elapsedFraction = 1.0f - remainingFraction;
-  int16_t sandLevel = clampSandLevel(hourglassBottom - (int16_t)(elapsedFraction * (hourglassBottom - neckY)));
+  int16_t sandLevel = bottomSandRowAt(remainingFraction);
   if (sandLevel < lastSandLevel) {
     for (int16_t y = sandLevel; y < lastSandLevel; y++) fillBottomChamberRow(y, TFT_YELLOW);
   } else if (sandLevel > lastSandLevel) {
@@ -313,9 +323,9 @@ int16_t yAt(int16_t p) {
     // Shifted up by (kParticleH - 1) so the particle's bottom edge - not
     // just its top-left origin - stops right at the clock box's border,
     // regardless of particle size.
-    return (neckY - kClockBoxH / 2 - kZoneLen - (kParticleH - 1)) + p; // above the box, falling toward it
+    return (clockBoxTop - kZoneLen - (kParticleH - 1)) + p; // above the box, falling toward it
   }
-  return (neckY + kClockBoxH / 2) + (p - kZoneLen); // below the box, falling away from it
+  return clockBoxBottom + (p - kZoneLen); // below the box, falling away from it
 }
 
 void init() {
@@ -335,7 +345,16 @@ void update() {
     displayFillRect(hourglassCenterX - kParticleW / 2, oldY, kParticleW, kParticleH, expectedChamberColor(oldY));
     pos[i] = (pos[i] + 1) % (2 * kZoneLen);
     int16_t newY = yAt(pos[i]);
-    displayFillRect(hourglassCenterX - kParticleW / 2, newY, kParticleW, kParticleH, TFT_YELLOW);
+    // Above the box (top zone), only show a grain where the top chamber
+    // genuinely still has sand at that row - the zone right next to the
+    // box is the last part of the pile to drain, so late in the
+    // countdown much of it is already empty, and forcing yellow there
+    // looked like sand falling out of nothing. Below the box, always
+    // show it: those grains represent sand still in transit before it
+    // settles, which reads correctly even before the bulk fill has
+    // caught up to that exact row.
+    uint16_t color = (pos[i] < kZoneLen) ? expectedChamberColor(newY) : TFT_YELLOW;
+    displayFillRect(hourglassCenterX - kParticleW / 2, newY, kParticleW, kParticleH, color);
   }
 }
 } // namespace sand_particles
@@ -346,11 +365,10 @@ void update() {
 // screen). Called once from startTimer().
 void drawClockFrame() {
   int16_t boxX = hourglassCenterX - kClockBoxW / 2;
-  int16_t boxY = neckY - kClockBoxH / 2;
-  displayFillRect(boxX, boxY, kClockBoxW, kClockBoxH, TFT_BLACK);
-  displayDrawRect(boxX, boxY, kClockBoxW, kClockBoxH, TFT_WHITE);
+  displayFillRect(boxX, clockBoxTop, kClockBoxW, kClockBoxH, TFT_BLACK);
+  displayDrawRect(boxX, clockBoxTop, kClockBoxW, kClockBoxH, TFT_WHITE);
 
-  int16_t digitY = boxY + (kClockBoxH - seven_seg::kDigitH) / 2;
+  int16_t digitY = clockBoxTop + (kClockBoxH - seven_seg::kDigitH) / 2;
   int16_t colonX = hourglassCenterX - kClockContentW / 2 + kClockNumW + kClockGap;
   seven_seg::drawColon(colonX, digitY, TFT_WHITE);
 }
@@ -363,8 +381,7 @@ void drawClockDigits() {
   uint16_t mins = remainingSeconds / 60;
   uint16_t secs = remainingSeconds % 60;
 
-  int16_t boxY = neckY - kClockBoxH / 2;
-  int16_t digitY = boxY + (kClockBoxH - seven_seg::kDigitH) / 2;
+  int16_t digitY = clockBoxTop + (kClockBoxH - seven_seg::kDigitH) / 2;
   int16_t minsX = hourglassCenterX - kClockContentW / 2;
   int16_t secsX = minsX + kClockNumW + kClockGap + seven_seg::kThick + kClockGap;
 
@@ -431,6 +448,8 @@ void setup() {
   hourglassBottom = buttonY - 20;
   hourglassCenterX = displayWidth() / 2;
   neckY = (hourglassTop + hourglassBottom) / 2;
+  clockBoxTop = neckY - kClockBoxH / 2;
+  clockBoxBottom = clockBoxTop + kClockBoxH;
 
   displayFillRect(0, 0, displayWidth(), displayHeight(), TFT_BLACK);
   drawTopEdgeBorder();

@@ -182,8 +182,24 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/sand
   으나 커밋되지 않고 남아있던 변경)을 함께 커밋.
 - 문서 갱신: `README.md`, `memory.md`, `docs/known-issues.md`.
 - 커밋 & 푸시 완료 (`origin/main`).
+- 후속 버그 수정 두 가지: (1) 모래 채움 범위/시간 비율 계산이 목(neck)
+  기준이라 시계 박스보다 넓게 그려져서, 아래쪽이 다 차면 박스를 덮고
+  위쪽은 실제 시간보다 훨씬 일찍 비어 보이던 문제 — 박스 가장자리
+  기준으로 재계산하도록 수정. (2) 위쪽 모래 파티클이 실제로는 모래가
+  다 빠진 자리에도 강제로 노란색을 그려 "빈 곳에서 모래가 떨어지는"
+  것처럼 보이던 문제 — 실제로 모래가 남아있는 위치에서만 그리도록 수정.
+  자세한 내용은 `memory.md` 11번 항목 참고.
 
 This work session added the `sand_timer` example and its flicker fixes,
 folded in a previously-uncommitted `paint_touch_demo` fix, updated the
 docs above, and pushed everything to `origin/main`. See `memory.md`
 items 10-11 and `docs/known-issues.md` for full detail.
+
+Two follow-up bug fixes were also made: (1) the sand fill range and
+timing math were scaled to the neck point, which is narrower than the
+clock box, so a full bottom pile painted over the box and the top
+chamber looked empty well before the countdown actually finished -
+fixed by rescaling both to the box's edges instead. (2) the top sand
+particles kept forcing yellow even after the real sand there had
+drained, looking like sand falling from nothing - fixed to only draw
+where sand genuinely remains. See `memory.md` item 11 for detail.
