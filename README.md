@@ -162,3 +162,28 @@ The sand-timer example is a separate sketch, built/uploaded on its own:
 arduino-cli compile --fqbn arduino:avr:uno firmware/examples/sand_timer
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/sand_timer
 ```
+
+---
+
+## 세션 기록 / Session Log
+
+### 2026-09-12
+
+- `firmware/examples/sand_timer` 신규 추가: 세로 방향 모래시계 카운트다운
+  타이머(1/5/10/30/60분 버튼, 부드러운 곡선의 모래시계, 목 부분 시계
+  박스, 모래 높이 애니메이션, 떨어지는 모래 파티클, 화면 터치로
+  일시정지, 종료 시 화면 전체 빨간 점멸). 실제 하드웨어에서 동작 확인.
+- 깜빡임 개선: 매초 전체 화면을 다시 그리던 것을 모래 표면이 실제로
+  이동한 행만, 그리고 시계 숫자는 값이 바뀐 자리만 다시 그리도록 변경.
+  모래시계 상/하단 테두리가 지워지던 버그도 함께 수정.
+  화면 가장자리 자체 깜빡임(패널의 알려진 이슈)은 두꺼운 흰색 테두리로
+  가리는 우회책 적용.
+- `paint_touch_demo`의 팔레트/캔버스 경계 여백 수정(이전 세션에서 완료됐
+  으나 커밋되지 않고 남아있던 변경)을 함께 커밋.
+- 문서 갱신: `README.md`, `memory.md`, `docs/known-issues.md`.
+- 커밋 & 푸시 완료 (`origin/main`).
+
+This work session added the `sand_timer` example and its flicker fixes,
+folded in a previously-uncommitted `paint_touch_demo` fix, updated the
+docs above, and pushed everything to `origin/main`. See `memory.md`
+items 10-11 and `docs/known-issues.md` for full detail.
