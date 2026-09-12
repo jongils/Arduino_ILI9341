@@ -30,10 +30,13 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 - `firmware/examples/sand_timer`: **실제 하드웨어로 검증 완료** — 세로
   방향 모래시계 카운트다운 타이머(1/5/10/30/60분 선택 버튼, 흐르는 모래
   애니메이션, 화면을 터치해 일시정지, 완료 시 화면 전체 빨간색 점멸).
+- `firmware/examples/calculator`: **실제 하드웨어로 검증 완료** — 세로
+  방향 4칙연산 계산기(4x5 버튼 그리드, 입력한 식을 그대로 이어서 표시,
+  연속 `=` 반복 계산, 천단위 콤마, 0으로 나누면 "Err" 표시).
 - **남은 이슈**: 화면 가장자리의 미세한 깜빡임이 `firmware/ili9341_shield`,
   `sand_timer`에서 나타나며 원인 미확인 (핵심 기능에는 영향 없음).
-  `sand_timer`에서는 화면 가장자리에 두꺼운 흰색 테두리를 그려서
-  가리는 우회책을 적용함.
+  `sand_timer`, `calculator` 모두 화면 가장자리에 두꺼운 흰색 테두리를
+  그려서 가리는 우회책을 적용함.
 - 자세한 조사 과정: `docs/known-issues.md`
 
 ### 하드웨어
@@ -59,6 +62,8 @@ arduino-cli lib install "Adafruit TouchScreen"
   스케치(디스플레이 전용 테스트, 터치 페인트 데모)
 - `firmware/examples/sand_timer/` — 세로 방향 모래시계 카운트다운 타이머
   예제(독립 스케치, 자체 `display.h`/`.cpp` 포함)
+- `firmware/examples/calculator/` — 세로 방향 4칙연산 계산기 예제(독립
+  스케치, 자체 `display.h`/`.cpp` 포함)
 - `firmware/ili9341_shield/` — 통합 시작 펌웨어(디스플레이 데모, 백라이트
   ON/OFF, 터치 입력)
 - `docs/` — 하드웨어 사양 및 인터페이스/핀 문서
@@ -71,11 +76,14 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/ili9341_shiel
 arduino-cli monitor -p /dev/ttyACM0 -c baudrate=9600
 ```
 
-모래시계 예제는 별도 스케치이므로 따로 빌드/업로드합니다:
+모래시계와 계산기 예제는 별도 스케치이므로 따로 빌드/업로드합니다:
 
 ```sh
 arduino-cli compile --fqbn arduino:avr:uno firmware/examples/sand_timer
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/sand_timer
+
+arduino-cli compile --fqbn arduino:avr:uno firmware/examples/calculator
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/calculator
 ```
 
 ---
@@ -115,10 +123,15 @@ touch input (see **Status** below).
   portrait-orientation hourglass countdown timer (1/5/10/30/60 minute
   preset buttons, a flowing-sand animation, pause by touching the screen,
   and a full-screen red flash on completion).
+- `firmware/examples/calculator`: **verified on real hardware** - a
+  portrait-orientation 4-function calculator (4x5 button grid, the typed
+  expression shown continuously as you enter it, repeated "=" redoes the
+  last operation, thousands-comma grouping, "Err" on divide-by-zero).
 - **Remaining issue**: a very thin flickering line at the screen edge
   appears in both `firmware/ili9341_shield` and `sand_timer`, root cause
-  unknown (doesn't affect core functionality). `sand_timer` masks it with
-  a thick white border drawn along the screen edges.
+  unknown (doesn't affect core functionality). Both `sand_timer` and
+  `calculator` mask it with a thick white border drawn along the screen
+  edges.
 - Full investigation: `docs/known-issues.md`
 
 ### Hardware
@@ -144,6 +157,8 @@ arduino-cli lib install "Adafruit TouchScreen"
   touch paint demo) used to validate the pin map during bring-up
 - `firmware/examples/sand_timer/` — the hourglass countdown timer example
   (a standalone sketch with its own `display.h`/`.cpp`)
+- `firmware/examples/calculator/` — the 4-function calculator example (a
+  standalone sketch with its own `display.h`/`.cpp`)
 - `firmware/ili9341_shield/` — the integrated starter firmware (display demo,
   backlight ON/OFF, touch input)
 - `docs/` — hardware spec and interface/pin documentation
@@ -156,11 +171,14 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/ili9341_shiel
 arduino-cli monitor -p /dev/ttyACM0 -c baudrate=9600
 ```
 
-The sand-timer example is a separate sketch, built/uploaded on its own:
+The sand-timer and calculator examples are separate sketches, built/uploaded on their own:
 
 ```sh
 arduino-cli compile --fqbn arduino:avr:uno firmware/examples/sand_timer
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/sand_timer
+
+arduino-cli compile --fqbn arduino:avr:uno firmware/examples/calculator
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/calculator
 ```
 
 ---
@@ -203,3 +221,22 @@ fixed by rescaling both to the box's edges instead. (2) the top sand
 particles kept forcing yellow even after the real sand there had
 drained, looking like sand falling from nothing - fixed to only draw
 where sand genuinely remains. See `memory.md` item 11 for detail.
+
+- `firmware/examples/calculator` 신규 추가: 세로 방향 4칙연산 계산기
+  (4x5 버튼 그리드: 숫자, `.`, `C`, `+ - × ÷`, `=`). 입력한 식을
+  "5+3"처럼 그대로 이어서 표시하고, `=`를 반복 누르면 마지막 연산을
+  결과에 계속 적용(8→11→14...), 천단위 콤마 표시, 0으로 나누면 "Err"
+  표시 후 `C`로 복구. 화면 가장자리 깜빡임 방지용 흰색 테두리도 처음부터
+  포함. sand_timer와 같은 세로 방향/터치 보정값 재사용. 실제 하드웨어
+  에서 동작 확인 후 커밋 & 푸시. 자세한 내용은 `memory.md` 12번 항목
+  참고.
+
+Added a new `firmware/examples/calculator` example: a portrait
+4-function calculator (4x5 button grid: digits, `.`, `C`, `+ - * /`,
+`=`). The typed expression is shown continuously as entered (e.g.
+"5+3"), repeated "=" presses redo the last operation against the result
+(8→11→14...), results show thousands-comma grouping, and divide-by-zero
+shows "Err" until cleared with `C`. Includes the edge-flicker border from
+the start, reusing sand_timer's portrait orientation and touch
+calibration. Verified on real hardware, then committed and pushed. See
+`memory.md` item 12 for detail.

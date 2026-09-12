@@ -171,6 +171,43 @@ arduino-cli compile --fqbn arduino:avr:uno firmware/examples/sand_timer
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/sand_timer
 ```
 
+### 12. calculator 예제: 세로 방향 4칙연산 계산기 (완전히 동작 확인됨)
+
+`firmware/examples/calculator` — sand_timer와 같은 방식(독자적 스케치,
+자체 `display.h`/`.cpp`, 세로 방향, 같은 터치 보정값 재사용)으로 만든
+간단한 계산기. 다음 기능이 실제 하드웨어에서 확인됨:
+
+- 상단 70px 결과창 + 하단 4x4 숫자/연산자 버튼(7 8 9 ÷ / 4 5 6 × / 1 2 3
+  − / C 0 . +) + 맨 아래 전체 폭 `=` 버튼(총 4x5 그리드).
+- 숫자는 sand_timer와 동일한 7-세그먼트 방식, 연산자(`+ − × ÷ =`)와
+  소수점은 사각형 조합으로 직접 그린 자체 제작 글리프.
+- **값 기반 계산 + 텍스트 기반 표시를 병행**: 실제 연산은
+  `displayValue`/`accumulator`/`pendingOp`로 값 단위로 처리하지만,
+  화면에는 `exprBuf`라는 문자열 버퍼에 눌린 문자를 그대로 이어붙여
+  "5+3"처럼 입력한 식 그대로 표시함. `=`를 누르면 이 버퍼가 계산
+  결과 문자열로 통째로 교체됨.
+- **연속 `=` 반복 계산**: `5+3=`로 8이 나온 뒤 `=`를 계속 누르면 마지막
+  연산자/피연산자(+3)를 결과에 반복 적용(8→11→14...) — 일반적인
+  계산기의 "constant" 동작과 동일. 숫자를 새로 입력하면 반복이 취소됨.
+- **천단위 콤마**: 화면에 그릴 때만 정수부에 3자리마다 쉼표를 끼워
+  넣음(`buildGroupedDisplay()`) — 저장된 값/문자열 자체는 건드리지
+  않아 계산 로직에 영향 없음. 콤마는 소수점과 헷갈리지 않게 작은
+  사각형+꼬리 모양의 별도 글리프로 표시.
+- 유효자릿수 최대 7자리로 제한해 결과창 폭에 항상 들어맞게 함
+  (`formatValue()`); 초과하거나 0으로 나누면 세그먼트로 그린 "Err"
+  표시 후 `C`로 복구.
+- 화면 가장자리 깜빡임 방지용 3px 흰색 테두리를 처음부터 포함
+  (`drawScreenBorder()`/`refreshDisplayFrame()`) — 결과창은 매 입력마다
+  다시 그려지므로 그 부분 테두리도 매번 함께 다시 그림.
+- 버튼을 누르면 테두리가 노란색으로 잠깐 표시된 후 흰색으로 복귀.
+
+#### 빌드/업로드
+
+```sh
+arduino-cli compile --fqbn arduino:avr:uno firmware/examples/calculator
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/calculator
+```
+
 ---
 
 ## English
@@ -355,4 +392,46 @@ Two related problems, fixed together:
 ```sh
 arduino-cli compile --fqbn arduino:avr:uno firmware/examples/sand_timer
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/sand_timer
+```
+
+### 12. calculator example: portrait 4-function calculator (fully confirmed working)
+
+`firmware/examples/calculator` - a simple calculator built the same way
+as sand_timer (standalone sketch, own `display.h`/`.cpp`, portrait,
+reusing the same touch calibration). Confirmed working on real hardware:
+
+- A 70px readout at the top plus a 4x4 digit/operator grid below it
+  (7 8 9 ÷ / 4 5 6 × / 1 2 3 − / C 0 . +) plus a full-width `=` button
+  on a fifth row (4x5 grid total).
+- Digits use the same 7-segment scheme as sand_timer; the operators
+  (`+ - * / =`) and the decimal point are custom glyphs built from plain
+  rectangles.
+- **Value-based computation alongside text-based display**: the actual
+  arithmetic runs on `displayValue`/`accumulator`/`pendingOp` as values,
+  but the readout shows `exprBuf`, a text buffer that mirrors the literal
+  button presses (e.g. "5+3"). Pressing "=" replaces that buffer wholesale
+  with the formatted result string.
+- **Repeated "=" redoes the last operation**: after "5+3=" gives 8,
+  pressing "=" again reapplies the last operator/operand (+3) to the
+  result (8→11→14...), matching a typical calculator's "constant"
+  behavior. Typing a new digit cancels the repeat.
+- **Thousands-comma grouping**: commas are inserted into the integer part
+  only at draw time (`buildGroupedDisplay()`) - the stored value/string
+  itself is untouched, so the arithmetic is unaffected. The comma glyph
+  (a small square with a tail) is deliberately distinct from the decimal
+  point so the two aren't confused.
+- Results are capped at 7 significant digits so they always fit the
+  readout width (`formatValue()`); overflow or divide-by-zero shows a
+  segment-drawn "Err" until cleared with `C`.
+- Includes the 3px white edge-flicker border from the start
+  (`drawScreenBorder()`/`refreshDisplayFrame()`) - the readout redraws on
+  every keystroke, so its share of the border is redrawn every time too.
+- Pressing a button briefly highlights its border yellow, then restores
+  white.
+
+#### Build/upload
+
+```sh
+arduino-cli compile --fqbn arduino:avr:uno firmware/examples/calculator
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/calculator
 ```
