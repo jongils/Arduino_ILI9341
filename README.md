@@ -33,10 +33,14 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 - `firmware/examples/calculator`: **실제 하드웨어로 검증 완료** — 세로
   방향 4칙연산 계산기(4x5 버튼 그리드, 입력한 식을 그대로 이어서 표시,
   연속 `=` 반복 계산, 천단위 콤마, 0으로 나누면 "Err" 표시).
+- `firmware/examples/car_game`: **실제 하드웨어로 검증 완료** — 세로
+  방향 5차선 자동차 회피 게임(좌/우 차선 이동 버튼 + 시작 버튼, 빨간
+  장애물을 피하는 게임, 노란색 보너스 블록에 닿으면 차량 색이 무작위로
+  바뀜, 점수 10점마다 낙하 속도 소폭 증가).
 - **남은 이슈**: 화면 가장자리의 미세한 깜빡임이 `firmware/ili9341_shield`,
   `sand_timer`에서 나타나며 원인 미확인 (핵심 기능에는 영향 없음).
-  `sand_timer`, `calculator` 모두 화면 가장자리에 두꺼운 흰색 테두리를
-  그려서 가리는 우회책을 적용함.
+  `sand_timer`, `calculator`, `car_game` 모두 화면 가장자리에 두꺼운
+  흰색 테두리를 그려서 가리는 우회책을 적용함.
 - 자세한 조사 과정: `docs/known-issues.md`
 
 ### 하드웨어
@@ -64,6 +68,8 @@ arduino-cli lib install "Adafruit TouchScreen"
   예제(독립 스케치, 자체 `display.h`/`.cpp` 포함)
 - `firmware/examples/calculator/` — 세로 방향 4칙연산 계산기 예제(독립
   스케치, 자체 `display.h`/`.cpp` 포함)
+- `firmware/examples/car_game/` — 세로 방향 5차선 자동차 회피 게임
+  예제(독립 스케치, 자체 `display.h`/`.cpp` 포함)
 - `firmware/ili9341_shield/` — 통합 시작 펌웨어(디스플레이 데모, 백라이트
   ON/OFF, 터치 입력)
 - `docs/` — 하드웨어 사양 및 인터페이스/핀 문서
@@ -76,7 +82,7 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/ili9341_shiel
 arduino-cli monitor -p /dev/ttyACM0 -c baudrate=9600
 ```
 
-모래시계와 계산기 예제는 별도 스케치이므로 따로 빌드/업로드합니다:
+모래시계, 계산기, 자동차 게임 예제는 별도 스케치이므로 따로 빌드/업로드합니다:
 
 ```sh
 arduino-cli compile --fqbn arduino:avr:uno firmware/examples/sand_timer
@@ -84,6 +90,9 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/sand
 
 arduino-cli compile --fqbn arduino:avr:uno firmware/examples/calculator
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/calculator
+
+arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_game
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_game
 ```
 
 ---
@@ -127,11 +136,16 @@ touch input (see **Status** below).
   portrait-orientation 4-function calculator (4x5 button grid, the typed
   expression shown continuously as you enter it, repeated "=" redoes the
   last operation, thousands-comma grouping, "Err" on divide-by-zero).
+- `firmware/examples/car_game`: **verified on real hardware** - a
+  portrait-orientation 5-lane car-dodging game (left/right lane-change
+  buttons plus a start button, red obstacles to avoid, a yellow bonus
+  block that randomizes the car's color on contact instead of ending the
+  game, and a fall speed that ticks up a little every 10 points).
 - **Remaining issue**: a very thin flickering line at the screen edge
   appears in both `firmware/ili9341_shield` and `sand_timer`, root cause
-  unknown (doesn't affect core functionality). Both `sand_timer` and
-  `calculator` mask it with a thick white border drawn along the screen
-  edges.
+  unknown (doesn't affect core functionality). `sand_timer`, `calculator`,
+  and `car_game` all mask it with a thick white border drawn along the
+  screen edges.
 - Full investigation: `docs/known-issues.md`
 
 ### Hardware
@@ -159,6 +173,8 @@ arduino-cli lib install "Adafruit TouchScreen"
   (a standalone sketch with its own `display.h`/`.cpp`)
 - `firmware/examples/calculator/` — the 4-function calculator example (a
   standalone sketch with its own `display.h`/`.cpp`)
+- `firmware/examples/car_game/` — the 5-lane car-dodging game example (a
+  standalone sketch with its own `display.h`/`.cpp`)
 - `firmware/ili9341_shield/` — the integrated starter firmware (display demo,
   backlight ON/OFF, touch input)
 - `docs/` — hardware spec and interface/pin documentation
@@ -171,7 +187,7 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/ili9341_shiel
 arduino-cli monitor -p /dev/ttyACM0 -c baudrate=9600
 ```
 
-The sand-timer and calculator examples are separate sketches, built/uploaded on their own:
+The sand-timer, calculator, and car-game examples are separate sketches, built/uploaded on their own:
 
 ```sh
 arduino-cli compile --fqbn arduino:avr:uno firmware/examples/sand_timer
@@ -179,6 +195,9 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/sand
 
 arduino-cli compile --fqbn arduino:avr:uno firmware/examples/calculator
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/calculator
+
+arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_game
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_game
 ```
 
 ---
@@ -240,3 +259,49 @@ shows "Err" until cleared with `C`. Includes the edge-flicker border from
 the start, reusing sand_timer's portrait orientation and touch
 calibration. Verified on real hardware, then committed and pushed. See
 `memory.md` item 12 for detail.
+
+### 2026-09-13
+
+- `firmware/examples/car_game` 신규 추가: 세로 방향 5차선 자동차 회피
+  게임. 파란 차량(위쪽이 뾰족한 5각형 모양)이 좌/우 버튼으로 차선을
+  이동, 빨간 장애물을 피하고 노란 보너스 블록(약 10개 중 1개 확률)에
+  닿으면 차량 색이 무작위로 바뀜. 점수 10점마다 낙하 속도가 조금씩
+  빨라짐(상한 있음). sand_timer/calculator와 같은 세로 방향·터치
+  보정값·가장자리 테두리 재사용.
+- 버그 수정: 장애물이 도로 하단 경계 근처에서 높이만큼 잘리지 않고
+  그려져 버튼 영역까지 침범하며 버튼 배경/테두리를 지우던 문제 —
+  도로 경계에서 정확히 잘리도록(clip) 수정.
+- 성능 수정: 버튼을 누를 때마다 디바운스로 `delay(150)`을 걸어 전체
+  루프를 블로킹하던 것이, 장애물 낙하/생성까지 같이 멈추게 해서 "차량
+  이동시 화면이 멈추는" 것처럼 보이는 원인이었음 — `millis()` 기반
+  논블로킹 디바운스로 교체. 이동 버튼의 테두리 깜빡임 연출도 제거해서
+  누를 때마다 발생하던 불필요한 화면 갱신을 줄임. (비교용으로 별도
+  스케치를 만들어 검증한 뒤 이 버전을 기준으로 확정, 임시 스케치는
+  삭제.) 디스플레이 드라이버(`display.h`/`.cpp`)의 느리지만 안전한 WR
+  스트로브 방식은 그대로 유지 — 이 패널의 화면 깨짐 방지에 필요한
+  의도적인 선택이므로 손대지 않음.
+- 자세한 내용은 `memory.md` 13번 항목 참고.
+
+Added a new `firmware/examples/car_game` example: a portrait 5-lane
+car-dodging game. The blue car (a pentagon shape with a pointed nose)
+moves lanes via left/right buttons, dodges red obstacles, and touching a
+yellow bonus block (about 1 in 10 spawns) randomizes the car's color
+instead of ending the game. Fall speed ticks up a little every 10 points
+(capped). Reuses sand_timer/calculator's portrait orientation, touch
+calibration, and edge-flicker border.
+
+Bug fix: obstacles weren't clipped near the bottom of the road, so a
+fast-moving one could draw past the boundary into the button row,
+painting over button backgrounds and erasing their borders - fixed by
+clipping the draw/erase height to the road's bottom edge.
+
+Performance fix: every button press used to block the whole loop with
+`delay(150)` as a debounce, which also froze obstacle falling/spawning
+for that same window - reported as the car's movement stalling. Replaced
+with a non-blocking, `millis()`-based debounce, and dropped the move
+buttons' border-flash effect (an extra pair of full-border redraws per
+press). Verified as a separate comparison sketch first, then adopted as
+the baseline and the temporary sketch removed. display.h/.cpp's
+slower-but-safe WR-strobe technique was left untouched - it's a
+deliberate, hardware-necessary tradeoff for this panel, not something to
+optimize away. See `memory.md` item 13 for full detail.

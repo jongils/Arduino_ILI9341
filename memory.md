@@ -208,6 +208,68 @@ arduino-cli compile --fqbn arduino:avr:uno firmware/examples/calculator
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/calculator
 ```
 
+### 13. car_game 예제: 세로 방향 5차선 자동차 회피 게임 (완전히 동작 확인됨)
+
+`firmware/examples/car_game` — sand_timer/calculator와 같은 방식(독자적
+스케치, 자체 `display.h`/`.cpp`, 세로 방향, 같은 터치 보정값 재사용).
+다음 기능이 실제 하드웨어에서 확인됨:
+
+- 상단 30px 점수 표시 + 중간 5차선 도로 + 하단 좌/시작/우 3버튼(4x5류
+  레이아웃과 달리 3열 구성). 시작 버튼은 초록 테두리 + ▶ 아이콘, 좌/우
+  버튼은 흰 테두리 + ◀▶ 아이콘(전부 사각형 조합으로 그린 삼각형 글리프).
+- 차량: 파란색, 위쪽이 뾰족한 5각형(사각 몸체 + 삼각 코) 모양. 코 부분은
+  타이트한 곡선을 위해 8단계로 한 행씩 그림 — 더 적은 단계(3단계)로 그린
+  버전은 그리기 호출이 적어 가볍지만 각져 보여서 최종적으로는 8단계 유지.
+- 장애물: 빨간색(위험) / 노란색(보너스, 약 10개 중 1개 확률)이 무작위
+  차선에 생성되어 아래로 낙하. 최대 3개 동시 진행, 같은 차선에 이미
+  떨어지는 장애물이 있으면 그 차선은 피해서 생성.
+- **충돌 처리 분기**: 빨간 장애물과 부딪히면(장애물이 떨어지다 닿거나,
+  버튼으로 차가 그 차선에 들어가거나) 게임 종료. 노란 장애물과 부딪히면
+  게임이 끝나지 않고 대신 차량 색이 파랑/초록/시안/마젠타/흰색 중
+  무작위로 바뀜(빨강·노랑·검정 제외, 장애물/도로와 안 헷갈리게).
+- 점수: 장애물을 하나 피할 때마다(부딪히지 않고 도로 하단까지 통과하면)
+  1점 증가. 10점 넘을 때마다 낙하 속도가 조금씩 빨라짐(상한 있음,
+  `fallStep()`).
+- 화면 가장자리 깜빡임 방지용 3px 흰색 테두리 처음부터 포함.
+
+#### 버그 수정: 장애물이 도로 하단 경계를 넘어 버튼 영역에 그려지던 문제
+
+장애물 사각형이 도로 하단 경계(`gameAreaBottom`) 근처에 이르렀을 때
+높이(24px)를 그대로 그리면, 남은 도로 공간이 24px보다 작은 순간부터
+사각형의 아랫부분이 버튼 영역까지 삐져나가면서 버튼 배경을 빨간색으로
+덮어쓰고 버튼 테두리까지 지워버림. → 그리기/지우기 높이를 도로 경계에서
+정확히 잘리도록(clip) 계산하는 `clippedObstacleH()`를 추가해서 절대
+버튼 영역을 침범하지 않게 함.
+
+#### 성능 수정: 버튼 누를 때 블로킹 `delay()`로 인한 게임 정지
+
+기존에는 버튼 디바운스를 위해 `delay(150)`으로 `loop()` 전체를
+블로킹했는데, 이 동안 장애물 낙하/생성(`gameTick()`)도 같이 멈춰서
+차선 이동 버튼을 누를 때마다 게임 전체가 150ms씩 정지하는 것처럼
+보였음(사용자가 "화면 깜빡임이나 움직임이 멈춘다"고 보고). →
+`millis()` 타임스탬프 기반 논블로킹 디바운스로 교체해서 버튼을 눌러도
+게임 진행(낙하/생성/점수)이 멈추지 않게 함. 이동 버튼(좌/우)의 눌림
+피드백(테두리 노란색→흰색 깜빡임)도 제거해서 누를 때마다 발생하던
+불필요한 화면 갱신을 줄임(시작 버튼은 자주 안 눌리므로 유지).
+
+이 최적화는 먼저 `firmware/examples/car_game_optimized`라는 별도
+스케치로 만들어 기존 버전과 비교 검증한 뒤(차량 모양만 3단계로 바꿨다가
+너무 각져 보여서 원래 8단계로 되돌림), 이 버전을 최종본으로 확정하고
+`car_game`에 병합, 임시 비교용 스케치는 삭제함.
+
+**중요**: 디스플레이 드라이버(`display.h`/`.cpp`)의 WR 스트로브
+방식(매번 새로 핀을 조회하는, 느리지만 안전한 기법)은 이번 최적화에서
+전혀 건드리지 않음 — 이는 이 패널의 화면 깨짐을 막기 위한 의도적인
+선택으로, 캐시된 포인터 방식으로 "최적화"하면 예전에 겪었던 깨짐
+문제가 재발함([`docs/known-issues.md`](docs/known-issues.md) 참고).
+
+#### 빌드/업로드
+
+```sh
+arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_game
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_game
+```
+
 ---
 
 ## English
@@ -434,4 +496,71 @@ reusing the same touch calibration). Confirmed working on real hardware:
 ```sh
 arduino-cli compile --fqbn arduino:avr:uno firmware/examples/calculator
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/calculator
+```
+
+### 13. car_game example: portrait 5-lane car-dodging game (fully confirmed working)
+
+`firmware/examples/car_game` - built the same way as sand_timer/
+calculator (standalone sketch, own `display.h`/`.cpp`, portrait, reusing
+the same touch calibration). Confirmed working on real hardware:
+
+- A 30px score bar at the top, a 5-lane road in the middle, and a 3-button
+  row at the bottom (left/start/right, a 3-column layout rather than the
+  4/5-column grids in the other examples). The start button has a green
+  border and a play-triangle icon; left/right have white borders and
+  arrow icons (all built from plain-rectangle triangle glyphs).
+- The car: blue, a pentagon shape (rectangular body plus a pointed nose
+  on top). The nose is drawn one row at a time (8 steps) for a smooth
+  point - a cheaper 3-step version was tried but looked visibly blocky,
+  so the smooth version was kept as final.
+- Obstacles: red (hazard) or yellow (bonus, about 1 in 10 spawns) at
+  random lanes, falling downward. Up to 3 active at once; spawning avoids
+  a lane that already has an active obstacle.
+- **Branching collision handling**: hitting a red obstacle (either it
+  falls into the car, or the car moves into its lane via the buttons)
+  ends the game. Hitting a yellow one doesn't - instead the car's color
+  randomizes among blue/green/cyan/magenta/white (excluding red/yellow/
+  black so it never blends into the obstacles or the road).
+- Score: +1 for every obstacle dodged (passed without a collision). Every
+  10 points, the fall speed ticks up a little (capped, see `fallStep()`).
+- Includes the 3px white edge-flicker border from the start.
+
+#### Bug fix: obstacles drawing past the road into the button row
+
+Drawing an obstacle at its full height (24px) once it got close to the
+road's bottom edge (`gameAreaBottom`) let its rectangle extend into the
+button row once the remaining road space was less than 24px - painting
+red over the button background and erasing the button borders. Fixed
+with `clippedObstacleH()`, which clips the draw/erase height exactly at
+the road's bottom edge so it can never spill into the buttons.
+
+#### Performance fix: a blocking delay() on every button press froze the game
+
+Button debouncing used to block the whole `loop()` with `delay(150)`,
+which also froze obstacle falling/spawning (`gameTick()`) for that same
+window - reported as the game stalling every time a lane-change button
+was pressed. Replaced with a `millis()`-timestamp-based non-blocking
+debounce, so gameplay keeps running while a press is being debounced.
+Also dropped the move buttons' press feedback (a border flash from white
+to yellow and back), which was an extra pair of full-border redraws on
+every single press (the start button, pressed far less often, keeps it).
+
+This was first built and verified as a separate comparison sketch,
+`firmware/examples/car_game_optimized` (where the car's nose was also
+tried at 3 steps before being reverted to 8, per above), then adopted as
+the new baseline for `car_game` and the temporary sketch deleted.
+
+**Important**: none of this touched the display driver
+(`display.h`/`.cpp`)'s WR-strobe technique (re-resolving the pin lookup
+on every call instead of caching a pointer) - that's a deliberate,
+hardware-necessary tradeoff for this panel, documented in
+[`docs/known-issues.md`](docs/known-issues.md). "Optimizing" it back to a
+cached pointer is exactly what caused the original garbled-display
+problem.
+
+#### Build/upload
+
+```sh
+arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_game
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_game
 ```
