@@ -230,7 +230,25 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/calc
 - 점수: 장애물을 하나 피할 때마다(부딪히지 않고 도로 하단까지 통과하면)
   1점 증가. 10점 넘을 때마다 낙하 속도가 조금씩 빨라짐(상한 있음,
   `fallStep()`).
+- **100점 승리 + 폭죽 애니메이션**: 점수가 100점(`kWinScore`)에 도달하면
+  즉시 게임을 멈추고(`STATE_WIN`) 도로를 검은 화면으로 바꾼 뒤, 무작위
+  위치에서 8방향으로 퍼지는 작은 점들로 이루어진 폭죽이 계속 터짐.
+  폭죽 색은 빨강/노랑/초록/시안/파랑/마젠타/흰색 중 매번 무작위로
+  선택되고, 최대 3개가 동시에 터질 수 있음(`Firework` 구조체,
+  `winTick()`/`trySpawnFirework()`/`paintFireworkRing()`). 삼각함수 없이
+  고정된 8방향 벡터로 구현. 시작 버튼으로 다시 시작 가능.
 - 화면 가장자리 깜빡임 방지용 3px 흰색 테두리 처음부터 포함.
+
+#### 버그 수정: 차량이 화면 하단에 너무 가까워서 "이미 지난 장애물"에도 걸리던 문제
+
+차량이 도로 하단에서 6px 떨어진 위치에 있었는데, 장애물은 도로 하단
+경계(`gameAreaBottom`)에서 클리핑되어 그 근처에서는 아주 얇게만 보임.
+이 얇게 클리핑된 잔여 부분이 시각적으로는 차량보다 훨씬 아래에 있는
+것처럼 보이지만, 실제 히트박스(차량 y범위와 장애물 y범위)는 몇 픽셀
+정도 여전히 겹쳐 있어서 "이미 지나간 것처럼 보이는데 차선을 옮기면
+걸리는" 것처럼 느껴졌음. → 차량을 도로 하단에서 30px 떨어진 위치로
+올려서(`kCarBottomMargin`, 6→30) 충돌 판정 구간과 하단 클리핑 구간
+사이에 여유를 둠.
 
 #### 버그 수정: 장애물이 도로 하단 경계를 넘어 버튼 영역에 그려지던 문제
 
@@ -523,7 +541,25 @@ the same touch calibration). Confirmed working on real hardware:
   black so it never blends into the obstacles or the road).
 - Score: +1 for every obstacle dodged (passed without a collision). Every
   10 points, the fall speed ticks up a little (capped, see `fallStep()`).
+- **Win at 100 points + fireworks**: reaching a score of 100
+  (`kWinScore`) immediately stops the game (`STATE_WIN`), clears the road
+  to black, and keeps launching small 8-point fireworks bursts at random
+  positions - each a random color from red/yellow/green/cyan/blue/
+  magenta/white, up to 3 bursts active at once (`Firework` struct,
+  `winTick()`/`trySpawnFirework()`/`paintFireworkRing()`). Built from 8
+  fixed direction vectors instead of trig. The start button restarts from
+  this state too.
 - Includes the 3px white edge-flicker border from the start.
+
+#### Bug fix: the car sat too close to the bottom edge, catching "already-passed" obstacles
+
+The car sat only 6px above the road's bottom edge, but obstacles are
+clipped right at that edge, so near it they render as only a thin sliver
+- visually well below the car. The actual hitboxes still overlapped by a
+few pixels at that point though, so moving lanes there felt like getting
+caught by a block that had already passed. Fixed by raising the car to
+30px above the bottom edge (`kCarBottomMargin`, 6→30), giving clear
+separation between the collision zone and the clipped bottom sliver.
 
 #### Bug fix: obstacles drawing past the road into the button row
 

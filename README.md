@@ -280,6 +280,14 @@ calibration. Verified on real hardware, then committed and pushed. See
   삭제.) 디스플레이 드라이버(`display.h`/`.cpp`)의 느리지만 안전한 WR
   스트로브 방식은 그대로 유지 — 이 패널의 화면 깨짐 방지에 필요한
   의도적인 선택이므로 손대지 않음.
+- **100점 승리 + 폭죽 애니메이션 추가**: 점수 100점 도달 시 게임을
+  멈추고 도로를 검은 화면으로 바꾼 뒤, 무작위 위치·무작위 색(빨강/
+  노랑/초록/시안/파랑/마젠타/흰색)의 폭죽을 계속 터뜨림(최대 3개
+  동시). 시작 버튼으로 재시작 가능.
+- **버그 수정**: 차량이 도로 하단에서 6px밖에 안 떨어져 있어서,
+  장애물이 하단 경계에서 얇게 잘려 보이는 지점에서는 시각적으로 이미
+  지나간 것처럼 보이는데도 히트박스가 살짝 겹쳐서 차선을 옮기면 걸리는
+  문제가 있었음 — 차량을 30px 위로 올려서 여유를 둠.
 - 자세한 내용은 `memory.md` 13번 항목 참고.
 
 Added a new `firmware/examples/car_game` example: a portrait 5-lane
@@ -304,4 +312,16 @@ press). Verified as a separate comparison sketch first, then adopted as
 the baseline and the temporary sketch removed. display.h/.cpp's
 slower-but-safe WR-strobe technique was left untouched - it's a
 deliberate, hardware-necessary tradeoff for this panel, not something to
-optimize away. See `memory.md` item 13 for full detail.
+optimize away.
+
+Added a win condition and celebration: reaching a score of 100 stops the
+game, clears the road to black, and keeps launching random-position,
+random-color (red/yellow/green/cyan/blue/magenta/white) firework bursts
+(up to 3 at once); the start button restarts from there.
+
+Bug fix: the car sat only 6px above the road's bottom edge, where
+obstacles render as a thin clipped sliver that looks well past the car -
+but the hitboxes still overlapped by a few pixels there, so changing
+lanes felt like getting caught by a block that had already passed. Fixed
+by raising the car to 30px above the bottom edge. See `memory.md` item 13
+for full detail.

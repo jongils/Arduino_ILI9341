@@ -113,13 +113,22 @@ int16_t colW; // button column width (3 buttons: left, start, right)
 
 constexpr int16_t kCarH = 28;
 constexpr int16_t kObsH = 24;
+// How far above the road's bottom edge the car sits. Obstacles are
+// clipped to the road's bottom edge, so with too small a margin the
+// car's hitbox and a fast-falling obstacle's barely-visible clipped
+// remnant near that edge could still technically overlap right as the
+// obstacle looks like it has already passed - moved up from the
+// original 6px to give a clearer gap.
+constexpr int16_t kCarBottomMargin = 30;
 int16_t carY;
 } // namespace layout
 
 using namespace layout;
 
-enum GameState { STATE_IDLE, STATE_RUNNING, STATE_GAMEOVER };
+enum GameState { STATE_IDLE, STATE_RUNNING, STATE_GAMEOVER, STATE_WIN };
 GameState state = STATE_IDLE;
+
+constexpr uint16_t kWinScore = 100;
 
 int8_t carLane;
 
@@ -148,6 +157,27 @@ unsigned long nextSpawnDelay = 800;
 
 uint16_t score = 0;
 uint16_t lastDrawnScore = 0xFFFF; // force the first draw
+
+// ---- Win celebration: expanding 8-point firework bursts in random
+// colors, drawn as small dots radiating outward from a random center
+// point (no trig needed - just 8 fixed directions). ----
+const int8_t kFireworkDirX[8] = {1, 1, 0, -1, -1, -1, 0, 1};
+const int8_t kFireworkDirY[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+const uint16_t kFireworkColors[] = {TFT_RED, TFT_YELLOW,  TFT_GREEN, TFT_CYAN,
+                                     TFT_BLUE, TFT_MAGENTA, TFT_WHITE};
+constexpr uint8_t kFireworkColorCount = sizeof(kFireworkColors) / sizeof(kFireworkColors[0]);
+constexpr int16_t kFireworkMaxRadius = 32;
+constexpr int16_t kFireworkStep = 4;
+constexpr uint8_t kMaxFireworks = 3;
+
+struct Firework {
+  bool active;
+  int16_t cx, cy;
+  int16_t radius;
+  uint16_t color;
+};
+Firework fireworks[kMaxFireworks];
+unsigned long lastFireworkSpawnMs = 0;
 
 int16_t laneX(int8_t lane) {
   return lane * laneW + (laneW - spriteW) / 2;
@@ -274,6 +304,64 @@ void triggerGameOver() {
   refreshGameAreaFrame();
 }
 
+void paintFireworkRing(uint8_t i, uint16_t color) {
+  int16_t r = fireworks[i].radius;
+  for (uint8_t d = 0; d < 8; d++) {
+    int16_t px = fireworks[i].cx + (int16_t)kFireworkDirX[d] * r;
+    int16_t py = fireworks[i].cy + (int16_t)kFireworkDirY[d] * r;
+    displayFillRect(px - 1, py - 1, 3, 3, color);
+  }
+}
+
+// Spawn centers stay at least kFireworkMaxRadius (+ a couple px for the
+// spark dots) from every edge of the game area, so a burst can never
+// draw outside the road or into the score bar/button row.
+void trySpawnFirework() {
+  int8_t slot = -1;
+  for (uint8_t i = 0; i < kMaxFireworks; i++) {
+    if (!fireworks[i].active) {
+      slot = i;
+      break;
+    }
+  }
+  if (slot < 0) return; // all bursts busy this cycle
+
+  constexpr int16_t kMargin = kFireworkMaxRadius + 2;
+  fireworks[slot].active = true;
+  fireworks[slot].cx = random(kMargin, displayWidth() - kMargin);
+  fireworks[slot].cy = random(gameAreaTop + kMargin, gameAreaBottom - kMargin);
+  fireworks[slot].radius = 2;
+  fireworks[slot].color = kFireworkColors[random(0, kFireworkColorCount)];
+  paintFireworkRing(slot, fireworks[slot].color);
+}
+
+void winTick() {
+  for (uint8_t i = 0; i < kMaxFireworks; i++) {
+    if (!fireworks[i].active) continue;
+    paintFireworkRing(i, TFT_BLACK);
+    fireworks[i].radius += kFireworkStep;
+    if (fireworks[i].radius > kFireworkMaxRadius) {
+      fireworks[i].active = false;
+      continue;
+    }
+    paintFireworkRing(i, fireworks[i].color);
+  }
+
+  if (millis() - lastFireworkSpawnMs >= 350) {
+    trySpawnFirework();
+    lastFireworkSpawnMs = millis();
+  }
+}
+
+void triggerWin() {
+  state = STATE_WIN;
+  displayFillRect(0, gameAreaTop, displayWidth(), gameAreaBottom - gameAreaTop, TFT_BLACK);
+  refreshGameAreaFrame();
+  for (uint8_t i = 0; i < kMaxFireworks; i++) fireworks[i].active = false;
+  lastFireworkSpawnMs = millis();
+  drawScore();
+}
+
 void moveCar(int8_t delta) {
   if (state != STATE_RUNNING) return;
   int8_t newLane = carLane + delta;
@@ -358,6 +446,10 @@ void gameTick() {
     if (obstacles[i].y >= gameAreaBottom) {
       obstacles[i].active = false;
       score++;
+      if (score >= kWinScore) {
+        triggerWin();
+        return;
+      }
       continue;
     }
     drawObstacle(i);
@@ -403,7 +495,7 @@ void setup() {
   buttonTop = displayHeight() - kButtonAreaH;
   gameAreaBottom = buttonTop;
   colW = displayWidth() / 3;
-  carY = gameAreaBottom - kCarH - 6;
+  carY = gameAreaBottom - kCarH - kCarBottomMargin;
   carLane = kLanes / 2;
 
   displayFillRect(0, 0, displayWidth(), displayHeight(), TFT_BLACK);
@@ -455,11 +547,12 @@ void loop() {
     }
   }
 
-  if (state == STATE_RUNNING) {
+  if (state == STATE_RUNNING || state == STATE_WIN) {
     unsigned long now = millis();
     if (now - lastFallMs >= kTickMs) {
       lastFallMs += kTickMs;
-      gameTick();
+      if (state == STATE_RUNNING) gameTick();
+      else winTick();
     }
   }
 }
