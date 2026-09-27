@@ -1,0 +1,112 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+Arduino UNO firmware for a 2.4" ILI9341 TFT shield (8-bit parallel bus, MCUFRIEND-style,
+4-wire resistive touch, panel model QD243701). The shield plugs directly onto the UNO
+headers — no loose wiring for display/touch. README.md is bilingual (Korean primary,
+English below it); keep both in sync when editing it.
+
+## Build & upload
+
+Each sketch directory under `firmware/` is compiled and uploaded independently:
+
+```sh
+arduino-cli compile --fqbn arduino:avr:uno firmware/ili9341_shield
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/ili9341_shield
+arduino-cli monitor -p /dev/ttyACM0 -c baudrate=9600
+```
+
+Same pattern for `firmware/examples/sand_timer`, `firmware/examples/calculator`, and
+`firmware/examples/car_game`. There is no test suite — verification means compiling,
+flashing to the physical UNO at `/dev/ttyACM0`, and checking on the actual screen.
+
+Only one external library is needed (for touch input — the display uses a fully
+custom driver, no library):
+
+```sh
+arduino-cli lib install "Adafruit TouchScreen"
+```
+
+## Architecture
+
+### Custom display driver — do not reintroduce a display library
+
+The display does **not** use `MCUFRIEND_kbv`, `LCDWIKI_KBV`, or `Adafruit_ILI9341`.
+Both `MCUFRIEND_kbv` and the manufacturer's own `LCDWIKI_KBV` corrupt sustained bulk
+pixel writes on this exact panel (garbled/hazy/white screen) — their WR-strobe timing
+is too fast for it. The fix (see `docs/known-issues.md` for the full investigation)
+was a from-scratch register-level driver per sketch (`display.h`/`.cpp`) that:
+
+- Hardcodes the ILI9341 init register sequence (no `readID()` — it's unreliable on
+  this board) and manufacturer-tuned delays.
+- Re-resolves the pin lookup on every single I/O call instead of caching a port/mask
+  pointer for the WR strobe. This is slower but is the specific thing that prevents
+  screen corruption — it was deliberately reintroduced and confirmed necessary during
+  the `car_game` performance pass (see `memory.md` item 13). **Never "optimize" this
+  back to a cached-pointer fast path.**
+- Implements only what each sketch needs on top of raw pixel writes: `displayFillRect`,
+  `displayDrawRect` (built from four filled edges, not a stroked primitive), and
+  `displayFillCircle` (horizontal scanline spans).
+
+Each sketch under `firmware/examples/*` and `firmware/ili9341_shield` carries its own
+copy of `display.h`/`.cpp` (and, where used, `touch.h`/`.cpp`) rather than sharing one
+via a library — they're standalone Arduino sketches, not linked against a shared
+module in this repo. When fixing a display/touch bug, check whether it applies to
+the other sketch copies too.
+
+### Pin sharing between LCD and touch
+
+The touch panel's 4 analog lines physically alias LCD data/control lines (XP=D6,
+YP=A1, XM=A2, YM=D7 — YP/XM double as LCD WR/RS, XP/YM double as LCD data bus D6/D7).
+**The LCD cannot be driven and the touch panel read at the same instant.**
+`touchRead()` must restore the pins to what the display driver expects before
+returning. Full pin map: `docs/ICD.md`.
+
+### Orientation and touch calibration differ by sketch
+
+- `firmware/ili9341_shield` and `paint_touch_demo` run **landscape**
+  (`MADCTL=0x28`, 320x240), where raw touch X tracks the screen's *vertical* axis and
+  raw Y tracks the *horizontal* axis (swapped from the naive assumption).
+- `sand_timer`, `calculator`, and `car_game` run **portrait** (`MADCTL=0x48`,
+  240x320), where the touch axes are *not* swapped.
+
+Both orientations have their own separately-measured `TS_*` raw ADC calibration
+constants in each sketch's touch code — don't copy one orientation's calibration
+values into the other.
+
+### Screen-edge flicker workaround
+
+A thin, unexplained flicker at the screen edge (root cause never found — see
+`docs/known-issues.md`) is masked in `sand_timer`, `calculator`, and `car_game` by
+drawing a 3px white/opaque border along the top/left/right edges after every screen
+clear (the button row's own border already covers the bottom edge). Keep this border
+redraw when touching screen-clearing code in those sketches.
+
+### Backlight
+
+Wired directly to 5V by default (always on) — there is no MCU pin in that circuit
+until a hardware modification (cut a jumper/trace, wire `LED+` to a spare pin,
+recommended `A5`) is done; see `docs/ICD.md`. `firmware/ili9341_shield/backlight.h`
+defines `BACKLIGHT_PIN` for this. The toggle *logic* works and is verified even
+though the physical LED doesn't currently respond, since the mod hasn't been done.
+
+## Key docs
+
+- `docs/hardware-spec.md` — board/shield/panel specs, driver IC (auto-detect vs.
+  hardcoded caveat), manufacturer link.
+- `docs/ICD.md` — full pin interconnect map, block diagram, backlight hardware-mod
+  steps.
+- `docs/known-issues.md` — the full display-corruption and touch-detection
+  investigations, including hypotheses that were later proven wrong (kept for
+  the record, clearly marked).
+- `memory.md` — chronological log of what's been built and verified on real
+  hardware, one numbered section per milestone; the README's Status section and
+  Session Log are a condensed version of this.
+
+When making a hardware-relevant change (pins, timing, orientation, calibration),
+update the relevant doc(s) above and the README Status section together — they're
+treated as living records of what's actually been verified on the physical board,
+not aspirational documentation.
