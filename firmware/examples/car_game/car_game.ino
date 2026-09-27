@@ -6,6 +6,10 @@
 // obstacle (or moving into one) ends the game; the start button resets
 // and restarts. Yellow blocks (about 1 in 10 spawns) are a pickup: hit
 // one and the car's color changes at random instead of ending the game.
+// If that random color happens to be purple, the car is shielded and
+// survives exactly one red obstacle - passing through it consumes the
+// shield and reverts the car to its default color instead of ending the
+// game.
 //
 // Uses this project's own register-level display driver (display.h/.cpp)
 // - see docs/known-issues.md for why a display library isn't used here.
@@ -134,10 +138,18 @@ int8_t carLane;
 
 // Random-color benefit from touching a yellow block, instead of the
 // default blue - excludes red/yellow (already the obstacle colors) and
-// black (the road background) so the car always stays visible.
-const uint16_t kCarColors[] = {TFT_BLUE, TFT_GREEN, TFT_CYAN, TFT_MAGENTA, TFT_WHITE};
+// black (the road background) so the car always stays visible. Purple is
+// special: it marks the car as shielded (see carInvincible below).
+const uint16_t kCarColors[] = {TFT_BLUE, TFT_GREEN, TFT_CYAN, TFT_MAGENTA, TFT_WHITE, TFT_PURPLE};
 constexpr uint8_t kCarColorCount = sizeof(kCarColors) / sizeof(kCarColors[0]);
-uint16_t carColor = TFT_BLUE;
+constexpr uint16_t kDefaultCarColor = TFT_BLUE;
+uint16_t carColor = kDefaultCarColor;
+
+// True only while the car is purple. Lets the car survive exactly one red
+// obstacle - the hit consumes the shield and reverts the color instead of
+// ending the game. Re-rolling a non-purple color on a later yellow pickup
+// clears it the same way a red hit does.
+bool carInvincible = false;
 
 enum ObstacleType { OBS_RED, OBS_YELLOW };
 
@@ -362,6 +374,21 @@ void triggerWin() {
   drawScore();
 }
 
+// Rolls a new car color from a yellow pickup and updates the shield state
+// to match (only the purple roll grants it; any other roll clears it).
+void applyYellowPickup() {
+  carColor = kCarColors[random(0, kCarColorCount)];
+  carInvincible = (carColor == TFT_PURPLE);
+  drawCarAt(carLane);
+}
+
+// Spends the shield on a red hit: back to the default color, no game over.
+void consumeShield() {
+  carInvincible = false;
+  carColor = kDefaultCarColor;
+  drawCarAt(carLane);
+}
+
 void moveCar(int8_t delta) {
   if (state != STATE_RUNNING) return;
   int8_t newLane = carLane + delta;
@@ -374,16 +401,19 @@ void moveCar(int8_t delta) {
   drawCarAt(carLane);
 
   // Moving into a lane an obstacle already occupies at the car's row is
-  // a crash too, not just being fallen into - unless it's a yellow
-  // block, which is a pickup rather than a hazard.
+  // a crash too, not just being fallen into - unless it's a yellow block
+  // (a pickup) or the car is currently shielded (see carInvincible).
   for (uint8_t i = 0; i < kMaxObstacles; i++) {
     if (obstacles[i].active && obstacles[i].lane == carLane &&
         overlaps(obstacles[i].y, kObsH, carY, kCarH)) {
       if (obstacles[i].type == OBS_YELLOW) {
         eraseObstacle(i);
         obstacles[i].active = false;
-        carColor = kCarColors[random(0, kCarColorCount)];
-        drawCarAt(carLane);
+        applyYellowPickup();
+      } else if (carInvincible) {
+        eraseObstacle(i);
+        obstacles[i].active = false;
+        consumeShield();
       } else {
         triggerGameOver();
       }
@@ -436,8 +466,12 @@ void gameTick() {
     if (obstacles[i].lane == carLane && overlaps(obstacles[i].y, kObsH, carY, kCarH)) {
       if (obstacles[i].type == OBS_YELLOW) {
         obstacles[i].active = false;
-        carColor = kCarColors[random(0, kCarColorCount)];
-        drawCarAt(carLane);
+        applyYellowPickup();
+        continue;
+      }
+      if (carInvincible) {
+        obstacles[i].active = false;
+        consumeShield();
         continue;
       }
       triggerGameOver();
@@ -472,7 +506,8 @@ void startGame() {
   score = 0;
   lastDrawnScore = 0xFFFF;
   carLane = kLanes / 2;
-  carColor = TFT_BLUE;
+  carColor = kDefaultCarColor;
+  carInvincible = false;
   for (uint8_t i = 0; i < kMaxObstacles; i++) obstacles[i].active = false;
 
   displayFillRect(0, gameAreaTop, displayWidth(), gameAreaBottom - gameAreaTop, TFT_BLACK);
