@@ -4,12 +4,16 @@
 // near the bottom and moves one lane per button press, while red
 // obstacles spawn at random lanes and fall from the top. Touching an
 // obstacle (or moving into one) ends the game; the start button resets
-// and restarts. Yellow blocks (about 1 in 10 spawns) are a pickup: hit
+// and restarts. Yellow blocks (about 1 in 5 spawns) are a pickup: hit
 // one and the car's color changes at random instead of ending the game.
-// If that random color happens to be purple, the car is shielded and
+// If that random color happens to be magenta, the car is shielded and
 // survives exactly one red obstacle - passing through it consumes the
 // shield and reverts the car to its default color instead of ending the
-// game.
+// game. (Magenta was chosen deliberately over adding a separate purple:
+// the two looked close enough to be confused for each other on this
+// panel, especially at an angle - see docs/known-issues.md - so it's
+// simpler and less error-prone to have exactly one recognizable shield
+// color than two that can be mistaken for one another.)
 //
 // Uses this project's own register-level display driver (display.h/.cpp)
 // - see docs/known-issues.md for why a display library isn't used here.
@@ -138,17 +142,17 @@ int8_t carLane;
 
 // Random-color benefit from touching a yellow block, instead of the
 // default blue - excludes red/yellow (already the obstacle colors) and
-// black (the road background) so the car always stays visible. Purple is
-// special: it marks the car as shielded (see carInvincible below).
-const uint16_t kCarColors[] = {TFT_BLUE, TFT_GREEN, TFT_CYAN, TFT_MAGENTA, TFT_WHITE, TFT_PURPLE};
+// black (the road background) so the car always stays visible. Magenta
+// is special: it marks the car as shielded (see carInvincible below).
+const uint16_t kCarColors[] = {TFT_BLUE, TFT_GREEN, TFT_CYAN, TFT_MAGENTA, TFT_WHITE};
 constexpr uint8_t kCarColorCount = sizeof(kCarColors) / sizeof(kCarColors[0]);
 constexpr uint16_t kDefaultCarColor = TFT_BLUE;
 uint16_t carColor = kDefaultCarColor;
 
-// True only while the car is purple. Lets the car survive exactly one red
-// obstacle - the hit consumes the shield and reverts the color instead of
-// ending the game. Re-rolling a non-purple color on a later yellow pickup
-// clears it the same way a red hit does.
+// True only while the car is magenta. Lets the car survive exactly one
+// red obstacle - the hit consumes the shield and reverts the color
+// instead of ending the game. Re-rolling a different color on a later
+// yellow pickup clears it the same way a red hit does.
 bool carInvincible = false;
 
 enum ObstacleType { OBS_RED, OBS_YELLOW };
@@ -220,12 +224,28 @@ void paintCarShape(int16_t x, int16_t y, uint16_t color) {
   displayFillRect(x, y + kCarNoseH, spriteW, kCarH - kCarNoseH, color);
 }
 
+// Whether the car currently has the shield is otherwise only shown by
+// its body being the specific magenta in kCarColors - this outline ring
+// makes "shielded" unambiguous at a glance regardless of body color,
+// which matters more on this panel since its colors shift a bit with
+// viewing angle (see docs/known-issues.md). Always repainted (in black
+// when not shielded) so a lost shield can never leave a stale ring
+// behind.
+constexpr int16_t kShieldRingMargin = 3;
+
+void paintShieldRing(int8_t lane, uint16_t color) {
+  displayDrawRect(laneX(lane) - kShieldRingMargin, carY - kShieldRingMargin,
+                   spriteW + 2 * kShieldRingMargin, kCarH + 2 * kShieldRingMargin, color);
+}
+
 void drawCarAt(int8_t lane) {
   paintCarShape(laneX(lane), carY, carColor);
+  paintShieldRing(lane, carInvincible ? TFT_WHITE : TFT_BLACK);
 }
 
 void eraseCarAt(int8_t lane) {
   paintCarShape(laneX(lane), carY, TFT_BLACK);
+  paintShieldRing(lane, TFT_BLACK);
 }
 
 // Obstacles are clipped to gameAreaBottom so a fast-moving one can never
@@ -375,10 +395,10 @@ void triggerWin() {
 }
 
 // Rolls a new car color from a yellow pickup and updates the shield state
-// to match (only the purple roll grants it; any other roll clears it).
+// to match (only the magenta roll grants it; any other roll clears it).
 void applyYellowPickup() {
   carColor = kCarColors[random(0, kCarColorCount)];
-  carInvincible = (carColor == TFT_PURPLE);
+  carInvincible = (carColor == TFT_MAGENTA);
   drawCarAt(carLane);
 }
 
@@ -449,11 +469,11 @@ void trySpawnObstacle() {
   }
   if (lane < 0) return; // every lane already has a falling obstacle
 
-  // Yellow (bonus) blocks are rare - about 1 in 10 spawns.
+  // Yellow (bonus) blocks - about 1 in 5 spawns.
   obstacles[slot].active = true;
   obstacles[slot].lane = lane;
   obstacles[slot].y = gameAreaTop;
-  obstacles[slot].type = (random(0, 10) == 0) ? OBS_YELLOW : OBS_RED;
+  obstacles[slot].type = (random(0, 5) == 0) ? OBS_YELLOW : OBS_RED;
   drawObstacle(slot);
 }
 

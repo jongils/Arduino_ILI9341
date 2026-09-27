@@ -220,13 +220,18 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/calc
 - 차량: 파란색, 위쪽이 뾰족한 5각형(사각 몸체 + 삼각 코) 모양. 코 부분은
   타이트한 곡선을 위해 8단계로 한 행씩 그림 — 더 적은 단계(3단계)로 그린
   버전은 그리기 호출이 적어 가볍지만 각져 보여서 최종적으로는 8단계 유지.
-- 장애물: 빨간색(위험) / 노란색(보너스, 약 10개 중 1개 확률)이 무작위
+- 장애물: 빨간색(위험) / 노란색(보너스, 약 5개 중 1개 확률)이 무작위
   차선에 생성되어 아래로 낙하. 최대 3개 동시 진행, 같은 차선에 이미
   떨어지는 장애물이 있으면 그 차선은 피해서 생성.
 - **충돌 처리 분기**: 빨간 장애물과 부딪히면(장애물이 떨어지다 닿거나,
   버튼으로 차가 그 차선에 들어가거나) 게임 종료. 노란 장애물과 부딪히면
   게임이 끝나지 않고 대신 차량 색이 파랑/초록/시안/마젠타/흰색 중
   무작위로 바뀜(빨강·노랑·검정 제외, 장애물/도로와 안 헷갈리게).
+- **마젠타 보호막**: 노란 블록으로 바뀐 색이 마젠타면 차량이 보호막
+  상태가 되어(`carInvincible`) 빨간 장애물에 한 번 부딪혀도 게임이
+  끝나지 않고 보호막만 소모되며 기본 파란색으로 돌아옴. 보호막이 있는
+  동안은 색상과 무관하게 알아볼 수 있도록 차량 주위에 흰색 테두리
+  링을 추가로 그림(`paintShieldRing()`).
 - 점수: 장애물을 하나 피할 때마다(부딪히지 않고 도로 하단까지 통과하면)
   1점 증가. 10점 넘을 때마다 낙하 속도가 조금씩 빨라짐(상한 있음,
   `fallStep()`).
@@ -280,6 +285,31 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/calc
 전혀 건드리지 않음 — 이는 이 패널의 화면 깨짐을 막기 위한 의도적인
 선택으로, 캐시된 포인터 방식으로 "최적화"하면 예전에 겪었던 깨짐
 문제가 재발함([`docs/known-issues.md`](docs/known-issues.md) 참고).
+
+#### 다른 PC에서 작업한 내용 병합 + 마젠타 보호막 다듬기
+
+다른 PC의 세션에서 `CLAUDE.md`(코드베이스 가이드 문서)와 car_game의
+"보라색 보호막" 기능을 각각 커밋해 뒀고(보라색 보호막 커밋은 "실제
+하드웨어에서 아직 검증 안 됨"이라고 명시), 이 세션에서 `git pull`로
+그대로 받아옴(로컬에 충돌할 변경사항이 없어 fast-forward로 깔끔하게
+반영됨). 이후 실제 하드웨어에서 검증하고 다듬은 과정:
+
+1. 보라색 보호막을 업로드해서 테스트했더니 "보라색이 됐는데 빨간
+   장애물에 부딪히면 게임이 끝난다"는 문제가 보고됨. 코드 로직 자체는
+   `triggerGameOver()` 호출 전에 `carInvincible` 체크가 정확히 들어가
+   있어 버그를 찾지 못함 — 대신 보호막 색(`TFT_PURPLE`, 0x8010)이
+   마젠타(0xF81F)와 시각적으로 헷갈리기 쉽고, 이 패널이 시야각에 따라
+   색이 변하는 것으로 이미 알려져 있어서(`docs/known-issues.md`) 실제로
+   보라색이 아닌 다른 색이 나왔는데 육안으로 착각했을 가능성이 높다고
+   판단함.
+2. 이 애매함을 없애기 위해, 보호막이 활성화되어 있을 때 차량 주위에
+   흰색 테두리 링을 추가로 그리도록 수정(`paintShieldRing()`, 색상과
+   무관하게 보호막 유무를 명확히 표시).
+3. 사용자 요청으로 보라색과 마젠타를 아예 하나로 통일 — 색상 목록에서
+   `TFT_PURPLE`을 완전히 제거하고, 보호막을 부여하는 색을 마젠타로
+   변경. 더 이상 쓰이지 않는 `TFT_PURPLE` 정의도 `display.h`에서 삭제.
+4. 노란색(보너스) 블록 생성 확률을 10개 중 1개(10%)에서 5개 중
+   1개(20%)로 상향.
 
 #### 빌드/업로드
 
@@ -531,7 +561,7 @@ the same touch calibration). Confirmed working on real hardware:
   on top). The nose is drawn one row at a time (8 steps) for a smooth
   point - a cheaper 3-step version was tried but looked visibly blocky,
   so the smooth version was kept as final.
-- Obstacles: red (hazard) or yellow (bonus, about 1 in 10 spawns) at
+- Obstacles: red (hazard) or yellow (bonus, about 1 in 5 spawns) at
   random lanes, falling downward. Up to 3 active at once; spawning avoids
   a lane that already has an active obstacle.
 - **Branching collision handling**: hitting a red obstacle (either it
@@ -539,6 +569,12 @@ the same touch calibration). Confirmed working on real hardware:
   ends the game. Hitting a yellow one doesn't - instead the car's color
   randomizes among blue/green/cyan/magenta/white (excluding red/yellow/
   black so it never blends into the obstacles or the road).
+- **Magenta shield**: if the yellow pickup rolls magenta, the car becomes
+  shielded (`carInvincible`) and survives one hit from a red obstacle -
+  the hit just consumes the shield and reverts the car to its default
+  blue instead of ending the game. While shielded, a white outline ring
+  is drawn around the car (`paintShieldRing()`) so the state is
+  unmistakable regardless of body color.
 - Score: +1 for every obstacle dodged (passed without a collision). Every
   10 points, the fall speed ticks up a little (capped, see `fallStep()`).
 - **Win at 100 points + fireworks**: reaching a score of 100
@@ -593,6 +629,35 @@ hardware-necessary tradeoff for this panel, documented in
 [`docs/known-issues.md`](docs/known-issues.md). "Optimizing" it back to a
 cached pointer is exactly what caused the original garbled-display
 problem.
+
+#### Merging work from another machine + refining the magenta shield
+
+A session on another PC had committed `CLAUDE.md` (a codebase-guidance
+doc) and car_game's "purple shield" feature separately (the shield commit
+explicitly noted it was "not yet flashed/verified on real hardware").
+This session pulled both in with `git pull` - a clean fast-forward, no
+local changes to conflict with - then verified and refined on real
+hardware:
+
+1. Uploading and testing the purple shield surfaced a report of "the car
+   turned purple, but hitting a red obstacle still ended the game."
+   Static review found the collision logic correctly checked
+   `carInvincible` before calling `triggerGameOver()` in both places, so
+   no code bug was found - the more likely explanation was that the
+   shield color (`TFT_PURPLE`, 0x8010) looks close enough to magenta
+   (0xF81F) to be mistaken for it, especially since this panel's colors
+   are already known to shift with viewing angle
+   (`docs/known-issues.md`) - so the roll may well have not actually been
+   purple.
+2. To remove that ambiguity, added a white outline ring around the car
+   whenever the shield is active (`paintShieldRing()`), making the state
+   unmistakable regardless of body color.
+3. Per user request, unified purple and magenta into a single color
+   entirely - removed `TFT_PURPLE` from the color pool and made magenta
+   the shield-granting color instead. Deleted the now-unused
+   `TFT_PURPLE` definition from `display.h`.
+4. Raised the yellow (bonus) block spawn rate from 1-in-10 (10%) to
+   1-in-5 (20%) per user request.
 
 #### Build/upload
 

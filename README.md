@@ -36,7 +36,8 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 - `firmware/examples/car_game`: **실제 하드웨어로 검증 완료** — 세로
   방향 5차선 자동차 회피 게임(좌/우 차선 이동 버튼 + 시작 버튼, 빨간
   장애물을 피하는 게임, 노란색 보너스 블록에 닿으면 차량 색이 무작위로
-  바뀜, 점수 10점마다 낙하 속도 소폭 증가).
+  바뀜 — 마젠타가 나오면 보호막 획득, 점수 10점마다 낙하 속도 소폭
+  증가, 100점 도달 시 폭죽 애니메이션과 함께 승리).
 - **남은 이슈**: 화면 가장자리의 미세한 깜빡임이 `firmware/ili9341_shield`,
   `sand_timer`에서 나타나며 원인 미확인 (핵심 기능에는 영향 없음).
   `sand_timer`, `calculator`, `car_game` 모두 화면 가장자리에 두꺼운
@@ -140,7 +141,8 @@ touch input (see **Status** below).
   portrait-orientation 5-lane car-dodging game (left/right lane-change
   buttons plus a start button, red obstacles to avoid, a yellow bonus
   block that randomizes the car's color on contact instead of ending the
-  game, and a fall speed that ticks up a little every 10 points).
+  game - magenta grants a shield - a fall speed that ticks up a little
+  every 10 points, and a fireworks celebration on reaching 100 points).
 - **Remaining issue**: a very thin flickering line at the screen edge
   appears in both `firmware/ili9341_shield` and `sand_timer`, root cause
   unknown (doesn't affect core functionality). `sand_timer`, `calculator`,
@@ -325,3 +327,33 @@ but the hitboxes still overlapped by a few pixels there, so changing
 lanes felt like getting caught by a block that had already passed. Fixed
 by raising the car to 30px above the bottom edge. See `memory.md` item 13
 for full detail.
+
+### 2026-09-27
+
+- 다른 PC에서 작업한 두 커밋(`CLAUDE.md` 신규 추가, car_game 보라색
+  보호막 기능)을 `git pull`로 fast-forward 병합(로컬 충돌 없음).
+- 보라색 보호막을 하드웨어에서 검증하던 중 "보라색이 됐는데 빨간
+  장애물에 부딪히면 게임이 끝난다"는 문제 발견 — 코드 로직상 버그는
+  못 찾았고, 보호막 색(보라)이 마젠타와 헷갈리기 쉽고 이 패널이
+  시야각에 따라 색이 변하는 것으로 이미 알려져 있어서 실제로는
+  다른 색이 나왔는데 착각했을 가능성이 높다고 판단. 보호막이 있을 때
+  차량 주위에 흰색 테두리 링을 추가로 그려서 색상과 무관하게 명확히
+  구분되도록 수정.
+- 사용자 요청으로 보라색과 마젠타를 완전히 통일 — 색상 목록에서
+  보라색을 제거하고 마젠타를 보호막 색으로 지정.
+  사용하지 않는 `TFT_PURPLE` 정의도 제거.
+- 노란색(보너스) 블록 생성 확률을 10%에서 20%로 상향.
+- 자세한 내용은 `memory.md` 13번 항목 참고.
+
+Pulled in two commits made on another PC (`CLAUDE.md`, and car_game's
+purple shield pickup) via a clean fast-forward `git pull`. Testing the
+purple shield on hardware surfaced a report that the game still ended
+after hitting a red obstacle while purple - static review found no logic
+bug (the `carInvincible` check was correctly in place), so the likely
+cause was the shield color being visually close to magenta on a panel
+already known to shift colors with viewing angle. Added a white outline
+ring around the car while shielded so the state is unambiguous regardless
+of body color, then - per user request - unified purple and magenta into
+one color (magenta grants the shield, `TFT_PURPLE` removed), and raised
+the yellow bonus-block spawn rate from 10% to 20%. See `memory.md` item
+13 for full detail.
