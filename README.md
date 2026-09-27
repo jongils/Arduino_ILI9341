@@ -38,10 +38,15 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
   장애물을 피하는 게임, 노란색 보너스 블록에 닿으면 차량 색이 무작위로
   바뀜 — 마젠타가 나오면 보호막 획득, 점수 10점마다 낙하 속도 소폭
   증가, 100점 도달 시 폭죽 애니메이션과 함께 승리).
+- `firmware/examples/car_dealer`: **실제 하드웨어로 검증 완료** — 세로
+  방향 중고차 매장 게임(5x15=75칸 주차장, 칸을 선택하면 제조사/모델/
+  연식/주행거리/연비/사고이력/예상가격 표시, SELL/CANCEL 버튼, 빈 칸
+  선택 시 새 차량 랜덤 생성). 이 프로젝트 최초로 영문 텍스트 렌더링용
+  5x7 픽셀 폰트를 직접 구현.
 - **남은 이슈**: 화면 가장자리의 미세한 깜빡임이 `firmware/ili9341_shield`,
   `sand_timer`에서 나타나며 원인 미확인 (핵심 기능에는 영향 없음).
-  `sand_timer`, `calculator`, `car_game` 모두 화면 가장자리에 두꺼운
-  흰색 테두리를 그려서 가리는 우회책을 적용함.
+  `sand_timer`, `calculator`, `car_game`, `car_dealer` 모두 화면
+  가장자리에 두꺼운 흰색 테두리를 그려서 가리는 우회책을 적용함.
 - 자세한 조사 과정: `docs/known-issues.md`
 
 ### 하드웨어
@@ -71,6 +76,8 @@ arduino-cli lib install "Adafruit TouchScreen"
   스케치, 자체 `display.h`/`.cpp` 포함)
 - `firmware/examples/car_game/` — 세로 방향 5차선 자동차 회피 게임
   예제(독립 스케치, 자체 `display.h`/`.cpp` 포함)
+- `firmware/examples/car_dealer/` — 세로 방향 중고차 매장 게임 예제
+  (독립 스케치, 자체 `display.h`/`.cpp` 포함)
 - `firmware/ili9341_shield/` — 통합 시작 펌웨어(디스플레이 데모, 백라이트
   ON/OFF, 터치 입력)
 - `docs/` — 하드웨어 사양 및 인터페이스/핀 문서
@@ -83,7 +90,8 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/ili9341_shiel
 arduino-cli monitor -p /dev/ttyACM0 -c baudrate=9600
 ```
 
-모래시계, 계산기, 자동차 게임 예제는 별도 스케치이므로 따로 빌드/업로드합니다:
+모래시계, 계산기, 자동차 게임, 중고차 매장 예제는 별도 스케치이므로
+따로 빌드/업로드합니다:
 
 ```sh
 arduino-cli compile --fqbn arduino:avr:uno firmware/examples/sand_timer
@@ -94,6 +102,9 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/calc
 
 arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_game
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_game
+
+arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_dealer
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_dealer
 ```
 
 ---
@@ -143,11 +154,18 @@ touch input (see **Status** below).
   block that randomizes the car's color on contact instead of ending the
   game - magenta grants a shield - a fall speed that ticks up a little
   every 10 points, and a fireworks celebration on reaching 100 points).
+- `firmware/examples/car_dealer`: **verified on real hardware** - a
+  portrait-orientation used-car-lot game (a 5x15 = 75-space grid; tapping
+  a space shows make, model, year, mileage, MPG, accident history, and an
+  estimated price, with SELL/CANCEL buttons; tapping an empty space
+  generates a new random car for it). The first example in this project
+  to need real text rendering, so it adds a small hand-authored 5x7 pixel
+  font rather than pulling in a display/text library.
 - **Remaining issue**: a very thin flickering line at the screen edge
   appears in both `firmware/ili9341_shield` and `sand_timer`, root cause
   unknown (doesn't affect core functionality). `sand_timer`, `calculator`,
-  and `car_game` all mask it with a thick white border drawn along the
-  screen edges.
+  `car_game`, and `car_dealer` all mask it with a thick white border drawn
+  along the screen edges.
 - Full investigation: `docs/known-issues.md`
 
 ### Hardware
@@ -177,6 +195,8 @@ arduino-cli lib install "Adafruit TouchScreen"
   standalone sketch with its own `display.h`/`.cpp`)
 - `firmware/examples/car_game/` — the 5-lane car-dodging game example (a
   standalone sketch with its own `display.h`/`.cpp`)
+- `firmware/examples/car_dealer/` — the used-car-lot game example (a
+  standalone sketch with its own `display.h`/`.cpp`)
 - `firmware/ili9341_shield/` — the integrated starter firmware (display demo,
   backlight ON/OFF, touch input)
 - `docs/` — hardware spec and interface/pin documentation
@@ -189,7 +209,7 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/ili9341_shiel
 arduino-cli monitor -p /dev/ttyACM0 -c baudrate=9600
 ```
 
-The sand-timer, calculator, and car-game examples are separate sketches, built/uploaded on their own:
+The sand-timer, calculator, car-game, and car-dealer examples are separate sketches, built/uploaded on their own:
 
 ```sh
 arduino-cli compile --fqbn arduino:avr:uno firmware/examples/sand_timer
@@ -200,6 +220,9 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/calc
 
 arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_game
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_game
+
+arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_dealer
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_dealer
 ```
 
 ---
@@ -357,3 +380,50 @@ of body color, then - per user request - unified purple and magenta into
 one color (magenta grants the shield, `TFT_PURPLE` removed), and raised
 the yellow bonus-block spawn rate from 10% to 20%. See `memory.md` item
 13 for full detail.
+
+- `firmware/examples/car_dealer` 신규 추가: 세로 방향 중고차 매장 게임.
+  5x15(75칸) 주차장 그리드로 시작하며 모든 칸이 랜덤한 차로 채워진
+  상태로 시작. 칸을 선택하면 제조사/모델/연식/주행거리/연비/사고이력/
+  예상가격(원화, 천원 단위)을 보여주는 상세 화면으로 전환되고, 하단에
+  SELL(초록)/CANCEL(흰색) 버튼이 있음. SELL을 누르면 칸이 검정(빈칸)이
+  되고, 빈 칸을 선택하면 그 자리에서 바로 새 차량을 랜덤 생성해서 같은
+  상세 화면을 보여줌. 제조사/모델은 10개 고정 조합 중에서 뽑고, 연식·
+  주행거리·연비·사고이력은 각각 범위 내에서 무작위 생성.
+- 이 프로젝트 최초로 실제 영문 텍스트(자동차 이름, 항목 라벨 등)를
+  그려야 해서, 라이브러리 없이 A-Z/0-9/공백/콜론/쉼표/마침표로 이루어진
+  5x7 픽셀 폰트를 직접 만들어 넣음(비트 단위로 직접 인코딩, 한 행에서
+  연속된 픽셀은 하나의 사각형 그리기 호출로 합쳐서 그리기 호출 수를
+  줄임).
+- 사용자 요청에 따라 예상가격을 달러 → 원화로 변경했다가, 자릿수가
+  너무 커져서(예: 19,750,000) 읽기 쉽도록 천단위 콤마를 추가하고, 다시
+  천원 단위로 줄여 "19,750 K"처럼 표시(단위를 "K.KRW"로 했다가 폭이
+  안 맞아 "K"로 축약, 그 대신 다른 항목과 같은 글자 크기 유지).
+- 화면 가장자리 깜빡임 방지 테두리, 논블로킹 터치 디바운스 등 이전
+  예제들에서 겪었던 문제들을 처음부터 반영해서 만듦.
+- 실제 하드웨어에서 동작 확인 후 커밋 & 푸시. 자세한 내용은 `memory.md`
+  14번 항목 참고.
+
+Added a new `firmware/examples/car_dealer` example: a portrait
+used-car-lot game. Starts with a 5x15 (75-space) grid, every space
+stocked with a randomly generated car. Tapping a space opens a detail
+screen showing make, model, year, mileage, MPG, accident history, and an
+estimated price (Korean won, shown in thousands), with SELL (green) and
+CANCEL (white) buttons at the bottom. SELL empties the space (drawn
+black); tapping an empty space immediately generates a new random car and
+opens the same detail screen. Make/model come from 10 fixed combos; year,
+mileage, MPG, and accident history are each randomized within a range.
+
+This is the first example in the project needing real English text (car
+names, field labels), so it adds a hand-authored 5x7 pixel font (A-Z,
+0-9, space, colon, comma, period) instead of a display/text library -
+each bit encoded by hand, with consecutive lit pixels in a row merged
+into a single rectangle draw to keep the higher text volume from being
+slow. The estimated price went through a few iterations per user
+feedback: dollars to Korean won, then thousands-comma grouping once the
+raw won figures got hard to read (e.g. 19,750,000), then rescaled to
+thousands of won to shorten it further (e.g. "19,750 K" - "K.KRW" was
+tried first but didn't fit the value column at the same text size as the
+other fields, so it was shortened to just "K"). Built from the start with
+this project's established screen-corruption lessons: the edge-flicker
+border, and a non-blocking touch debounce. Verified on real hardware,
+then committed and pushed. See `memory.md` item 14 for full detail.

@@ -318,6 +318,96 @@ arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_game
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_game
 ```
 
+### 14. car_dealer 예제: 중고차 매장 게임 + 이 프로젝트 최초의 텍스트 폰트 (완전히 동작 확인됨)
+
+`firmware/examples/car_dealer` — sand_timer/calculator/car_game와 같은
+방식(독자적 스케치, 자체 `display.h`/`.cpp`, 세로 방향, 같은 터치
+보정값 재사용). 다음 기능이 실제 하드웨어에서 확인됨:
+
+- **5x15(75칸) 주차장 그리드**로 시작, 모든 칸이 처음부터 랜덤한 차로
+  채워짐. 칸이 차 있으면 파란색+제조사 첫 글자 1개 표시, 비어있으면
+  검정색.
+- 칸을 선택하면 **상세 화면**으로 전환: MAKE, MODEL, YEAR, MILES, MPG,
+  ACCIDENT(YES/NO), PRICE 7개 항목을 보여주고, 하단에 SELL(초록 테두리)
+  / CANCEL(흰 테두리) 버튼.
+- 동작 흐름(요청 문구가 다소 모호해서 다음과 같이 해석해서 구현):
+  - 차 있는 칸 선택 → 기존 정보 그대로 표시. SELL → 칸이 빈칸(검정)이
+    되고 그리드로 복귀. CANCEL → 변화 없이 그리드로 복귀.
+  - 빈 칸 선택 → **그 자리에서 즉시 새 차량을 랜덤 생성**하고 같은
+    상세 화면 표시. SELL/CANCEL 동작은 위와 동일(SELL을 누르면 방금
+    생성한 차도 다시 빈칸으로 되돌아감).
+- **차량 데이터**: 제조사/모델 10개 고정 조합(TOYOTA/COROLLA,
+  HONDA/CIVIC, FORD/FOCUS, HYUNDAI/ELANTRA, KIA/SOUL, CHEVY/MALIBU,
+  NISSAN/SENTRA, MAZDA/MAZDA3, SUBARU/IMPREZA, VW/JETTA) 중에서 선택,
+  연식 2008~2023, 연비 15~45, 주행거리 5,000~150,000마일, 사고이력
+  25% 확률 — 모두 미리 정의된 값 범위(사전 "데이터베이스")에서
+  무작위로 뽑음.
+- **예상가격**: 별도로 저장하지 않고 연식/주행거리/사고이력으로부터
+  매번 계산(`computePrice()`) — RAM을 아끼기 위한 선택. 기준가
+  2,000만원에서 시작해 1년마다 80만원, 주행거리 1,000마일당 5만원,
+  사고 있으면 150만원을 차감하고 최저 50만원으로 하한선을 둠. 화면에는
+  천원 단위로 줄이고 천단위 콤마를 붙여 표시(예: "19,750 K") — 자세한
+  경위는 아래 참고.
+
+#### 이 프로젝트 최초의 텍스트 렌더링: 직접 만든 5x7 픽셀 폰트
+
+지금까지의 예제들은 숫자만(7-세그먼트 방식) 그렸을 뿐 실제 영문
+텍스트(자동차 이름, 항목 라벨 등)를 그린 적이 없었음. 이 예제부터
+필요해져서, 라이브러리를 새로 들이는 대신(이 프로젝트의 "디스플레이
+라이브러리 없음" 방침 유지) A-Z/0-9/공백/콜론/쉼표/마침표로 이루어진
+5x7 비트맵 폰트를 직접 만들어 넣음:
+
+- 각 글자는 7행 × 5비트로 손으로 직접 인코딩(이진 리터럴 `0b01110`
+  형태로 작성해서 손으로 그린 모양과 코드가 1:1로 대응하도록 함).
+- `drawChar()`는 한 행 안에서 연속으로 켜진 픽셀을 하나의
+  `displayFillRect()` 호출로 합쳐서 그림 — car_game 성능 조사에서 배운
+  교훈(디스플레이 드라이버 호출당 오버헤드가 크다는 것)을 반영해서,
+  텍스트 양이 많은 이 예제에서 미리 최적화해 둠.
+- 대문자만 지원(간단하게 유지하기 위해 소문자는 구현하지 않음).
+
+#### 예상가격 표시 단위를 놓고 여러 차례 조정한 경위
+
+1. 처음엔 달러(`$`) 단위로 구현.
+2. 사용자 요청으로 원화로 변경 — 기준가/차감액을 1000배 정도 키워서
+   원화 단위에 맞는 숫자 범위(50만원~2,000만원)로 재조정.
+3. 원화 숫자가 커서(예: 19750000) 읽기 어려워짐 → 쉼표 폰트 글리프를
+   추가하고 3자리마다 콤마를 넣는 `formatWithCommas()` 함수 작성
+   (calculator 예제의 콤마 표시 로직과 같은 방식).
+4. 자릿수를 줄여달라는 요청으로 천원 단위로 나눠서 표시(예:
+   "19,750,000 WON" → "19,750 K.KRW"). 다만 "K.KRW"까지 붙이면 값 칸
+   폭(110px)에 비해 너무 길어서(최대 15자, scale 2 기준 144px) 다른
+   항목보다 작은 글자 크기(scale 1)로 표시할 수밖에 없었음.
+5. 다른 항목과 글자 크기를 맞춰달라는 요청으로, 단위를 "K.KRW"에서
+   "K"로 더 줄여서(최대 8자, 96px) 다른 항목과 같은 크기(scale 2)로
+   표시하도록 최종 수정. 마침표(`.`) 폰트 글리프도 이 과정에서 추가함
+   (나중에 "K"만 쓰게 되면서 실제로는 안 쓰이지만, 폰트 완성도를 위해
+   유지).
+
+#### 이전 예제들에서 겪은 화면 오류를 처음부터 반영한 부분
+
+- 화면 가장자리 깜빡임 방지용 흰 테두리: 그리드 화면은 4변 전체(버튼이
+  없어서), 상세 화면은 위/좌/우만(아래는 버튼이 덮음) — 화면을 지울
+  때마다 다시 그림.
+- 블로킹 `delay()` 없이 `millis()` 기반 논블로킹 터치 디바운스로 처음부터
+  작성 (car_game에서 겪었던 "버튼 누르면 멈추는" 문제 재발 방지).
+- 셀 크기가 화면 크기에 정확히 맞아떨어지게 계산(5×48=240,
+  15×21=315≤320)해서 칸이 화면 밖으로 나가거나 다른 영역을 침범할
+  가능성을 애초에 차단.
+
+#### RAM 사용량 참고
+
+컴파일 시 RAM 1,232~1,260 bytes(약 60~61%, 전체 2,048 bytes 중) 사용 —
+75칸 데이터(칸당 6 bytes)와 폰트 테이블(글자당 7 bytes) 때문에 다른
+예제들보다 여유가 적은 편(free 792~816 bytes)이지만, 재귀나 큰 지역
+버퍼가 없어 실기기에서 정상 동작 확인됨.
+
+#### 빌드/업로드
+
+```sh
+arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_dealer
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_dealer
+```
+
 ---
 
 ## English
@@ -664,4 +754,101 @@ hardware:
 ```sh
 arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_game
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_game
+```
+
+### 14. car_dealer example: used-car-lot game + this project's first text font (fully confirmed working)
+
+`firmware/examples/car_dealer` - built the same way as sand_timer/
+calculator/car_game (standalone sketch, own `display.h`/`.cpp`, portrait,
+reusing the same touch calibration). Confirmed working on real hardware:
+
+- A **5x15 (75-space) parking-lot grid**, every space stocked with a
+  randomly generated car from the start. An occupied space shows blue
+  plus one letter (the make's first initial); an empty one is black.
+- Tapping a space opens a **detail screen**: MAKE, MODEL, YEAR, MILES,
+  MPG, ACCIDENT (YES/NO), and PRICE, with SELL (green border) / CANCEL
+  (white border) buttons at the bottom.
+- Interaction flow (the request's wording was a little ambiguous, so this
+  is the interpretation implemented):
+  - Tapping an occupied space shows its existing data as-is. SELL empties
+    it (drawn black) and returns to the grid; CANCEL returns unchanged.
+  - Tapping an empty space **immediately generates a new random car**
+    right there and shows the same detail screen. SELL/CANCEL behave the
+    same way (SELL on a just-generated car puts it right back to empty).
+- **Car data**: make/model drawn from 10 fixed combos (TOYOTA/COROLLA,
+  HONDA/CIVIC, FORD/FOCUS, HYUNDAI/ELANTRA, KIA/SOUL, CHEVY/MALIBU,
+  NISSAN/SENTRA, MAZDA/MAZDA3, SUBARU/IMPREZA, VW/JETTA); year
+  2008-2023; MPG 15-45; mileage 5,000-150,000 miles; 25% chance of an
+  accident - all randomized from pre-defined ranges (the "database").
+- **Estimated price**: not stored, computed on the fly from
+  year/mileage/accident (`computePrice()`) to save RAM. Starts at 20
+  million won, minus 800,000 won per year of age, minus 50,000 won per
+  1,000 miles, minus 1.5 million won for an accident, floored at 500,000
+  won. Shown in thousands with comma grouping (e.g. "19,750 K") - see
+  below for how that display format evolved.
+
+#### This project's first real text rendering: a hand-authored 5x7 pixel font
+
+Every earlier example only ever drew digits (via the 7-segment scheme) -
+none had needed actual English text (car names, field labels) before
+this one. Rather than pulling in a display/text library, a small 5x7
+bitmap font (A-Z, 0-9, space, colon, comma, period) was hand-authored,
+consistent with this project's "no display library" approach:
+
+- Each glyph is hand-encoded as 7 rows of 5 bits, written as binary
+  literals (`0b01110`) so the code reads the same as the letter's drawn
+  shape.
+- `drawChar()` merges consecutive lit pixels within a row into a single
+  `displayFillRect()` call - a lesson carried over from the car_game
+  performance investigation (per-call driver overhead adds up), applied
+  proactively here since this sketch draws far more text than any other.
+- Uppercase only, to keep the font small.
+
+#### Several rounds of adjusting the price display unit
+
+1. Started in dollars (`$`).
+2. Changed to Korean won per user request - rescaled the base price and
+   deductions roughly 1000x to land in a won-appropriate range
+   (500,000-20,000,000 won).
+3. The raw won figures were hard to read (e.g. 19750000), so a comma
+   glyph was added and `formatWithCommas()` inserts thousands separators
+   every 3 digits (same technique as the calculator example's comma
+   display).
+4. Asked to shorten the digit count further, so the amount is now shown
+   in thousands of won (e.g. "19,750,000 WON" -> "19,750 K.KRW"). But
+   "K.KRW" made the string too wide for the value column at the normal
+   text scale (up to 15 characters, 144px at scale 2 against a 110px
+   column), so it had to be drawn at a smaller scale than every other
+   field.
+5. Asked to match the other fields' text size, so the unit was shortened
+   further from "K.KRW" to just "K" (up to 8 characters, 96px), which
+   fits the value column at the same scale as everything else. A period
+   glyph was added along the way too (unused now that only "K" remains,
+   but kept since the font support is trivial to keep complete).
+
+#### Earlier examples' screen problems, avoided from the start
+
+- Edge-flicker border: the grid screen redraws all 4 edges (no buttons
+  anywhere to cover any of them); the detail screen redraws top/left/
+  right only (the button row covers the bottom) - both redrawn after
+  every full clear.
+- A non-blocking, `millis()`-based touch debounce from the start, no
+  `delay()` - avoids repeating car_game's "the game freezes on every
+  button press" bug.
+- Cell sizing divides the screen exactly (5*48=240, 15*21=315<=320), so
+  cells can never extend outside the screen or into another region.
+
+#### RAM note
+
+Compiles to 1,232-1,260 bytes of RAM (about 60-61% of the 2,048-byte
+budget) - less headroom than the other examples (792-816 bytes free),
+mostly from the 75-space grid data (6 bytes/space) and the font table (7
+bytes/glyph), but confirmed working on real hardware since nothing here
+recurses or uses large local buffers.
+
+#### Build/upload
+
+```sh
+arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_dealer
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_dealer
 ```
