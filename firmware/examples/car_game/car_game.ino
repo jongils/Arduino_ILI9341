@@ -4,8 +4,12 @@
 // near the bottom and moves one lane per button press, while red
 // obstacles spawn at random lanes and fall from the top. Touching an
 // obstacle (or moving into one) ends the game; the start button resets
-// and restarts. Yellow blocks (about 1 in 5 spawns) are a pickup: hit
-// one and the car's color changes at random instead of ending the game.
+// and restarts. Every 100 points, the game pauses for a fireworks
+// celebration; pressing start during it resumes play (score carries
+// over, road/car reset) up to a final celebration at 1000 points, after
+// which the start button fully restarts from zero. Yellow blocks (about
+// 1 in 5 spawns) are a pickup: hit one and the car's color changes at
+// random instead of ending the game.
 // If that random color happens to be magenta, the car is shielded and
 // survives exactly one red obstacle - passing through it consumes the
 // shield and reverts the car to its default color instead of ending the
@@ -136,7 +140,8 @@ using namespace layout;
 enum GameState { STATE_IDLE, STATE_RUNNING, STATE_GAMEOVER, STATE_WIN };
 GameState state = STATE_IDLE;
 
-constexpr uint16_t kWinScore = 100;
+constexpr uint16_t kMilestoneStep = 100; // fireworks pause every multiple of this
+constexpr uint16_t kFinalScore = 1000;   // last milestone - start fully restarts after this
 
 int8_t carLane;
 
@@ -385,7 +390,10 @@ void winTick() {
   }
 }
 
-void triggerWin() {
+// Pauses for a fireworks celebration at every 100-point milestone
+// (including the final one at kFinalScore). The start button resumes
+// play from here unless this was the final milestone - see loop().
+void triggerMilestone() {
   state = STATE_WIN;
   displayFillRect(0, gameAreaTop, displayWidth(), gameAreaBottom - gameAreaTop, TFT_BLACK);
   refreshGameAreaFrame();
@@ -500,8 +508,8 @@ void gameTick() {
     if (obstacles[i].y >= gameAreaBottom) {
       obstacles[i].active = false;
       score++;
-      if (score >= kWinScore) {
-        triggerWin();
+      if (score % kMilestoneStep == 0) {
+        triggerMilestone();
         return;
       }
       continue;
@@ -521,9 +529,11 @@ void gameTick() {
   }
 }
 
-void startGame() {
+// Resets everything about a round except the score - shared by starting
+// fresh (score already zeroed by the caller) and resuming after a
+// mid-game milestone celebration (score carries over).
+void resetRoundState() {
   state = STATE_RUNNING;
-  score = 0;
   lastDrawnScore = 0xFFFF;
   carLane = kLanes / 2;
   carColor = kDefaultCarColor;
@@ -538,6 +548,18 @@ void startGame() {
   lastFallMs = millis();
   lastSpawnMs = millis();
   nextSpawnDelay = random(600, 1100);
+}
+
+void startGame() {
+  score = 0;
+  resetRoundState();
+}
+
+// Continues from a milestone celebration (not the final one) with the
+// score kept - only the road, car, and obstacles reset, same as a fresh
+// start.
+void resumeGame() {
+  resetRoundState();
 }
 
 void setup() {
@@ -591,7 +613,11 @@ void loop() {
           if (state != STATE_RUNNING) {
             int16_t bx = colW;
             displayDrawRect(bx, buttonTop, colW, kButtonAreaH, TFT_YELLOW);
-            startGame();
+            // A mid-game milestone (not the final one) resumes with the
+            // score kept; idle, game-over, or the final milestone all
+            // start fully over from zero.
+            if (state == STATE_WIN && score < kFinalScore) resumeGame();
+            else startGame();
             displayDrawRect(bx, buttonTop, colW, kButtonAreaH, TFT_GREEN);
           }
         }

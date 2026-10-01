@@ -11,6 +11,22 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 [`docs/known-issues.md`](docs/known-issues.md)를 참고하세요 (아래 **상태**
 항목도 확인하세요).
 
+### 앱 목록
+
+세로 방향(portrait)으로 동작하는 독립 앱 4종입니다(모두 같은 보드·방향·
+터치 보정값을 공유하는 별도 스케치, `firmware/examples/` 아래):
+
+| 앱 | 경로 | 설명 |
+|---|---|---|
+| 모래시계 (Sand Timer) | `firmware/examples/sand_timer` | 1/5/10/30/60분 선택형 모래시계 카운트다운 타이머 |
+| 계산기 (Calculator) | `firmware/examples/calculator` | 입력한 식을 그대로 이어서 보여주는 4칙연산 계산기 |
+| 자동차 게임 (Car Game) | `firmware/examples/car_game` | 5차선 자동차 회피 게임, 100점마다 폭죽 축하하며 1000점까지 진행 |
+| 중고차 매장 (Car Dealer) | `firmware/examples/car_dealer` | 5×15 그리드의 중고차 매장 게임, 이 프로젝트 최초로 직접 만든 영문 텍스트 폰트 사용 |
+
+(`firmware/ili9341_shield`와 `firmware/examples/hello_world_test`/
+`paint_touch_demo`/`tftpaint_shield_adafruit`는 가로 방향 브링업용
+참고 스케치로, 위 앱 목록에는 포함하지 않습니다.)
+
 ### 상태
 
 - 디스플레이: **해결됨** — 근본 원인은 `MCUFRIEND_kbv`/`LCDWIKI_KBV`
@@ -120,6 +136,22 @@ See [`docs/hardware-spec.md`](docs/hardware-spec.md) for hardware details,
 [`docs/ICD.md`](docs/ICD.md) for the full pin interconnect map, and
 [`docs/known-issues.md`](docs/known-issues.md) for a known problem with
 touch input (see **Status** below).
+
+### App list
+
+Four standalone, portrait-orientation apps (separate sketches under
+`firmware/examples/`, sharing the same board/orientation/touch calibration):
+
+| App | Path | What it does |
+|---|---|---|
+| Sand Timer | `firmware/examples/sand_timer` | Hourglass countdown timer with 1/5/10/30/60 minute presets |
+| Calculator | `firmware/examples/calculator` | 4-function calculator with a continuously-updated expression readout |
+| Car Game | `firmware/examples/car_game` | 5-lane car-dodging game, a fireworks celebration every 100 points up to 1000 |
+| Car Dealer | `firmware/examples/car_dealer` | Used-car-lot game over a 5x15 grid - the first app with real text, via a hand-authored 5x7 font |
+
+(`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/
+`paint_touch_demo`/`tftpaint_shield_adafruit` are landscape-orientation
+bring-up reference sketches, not part of this app list.)
 
 ### Status
 
@@ -427,3 +459,27 @@ other fields, so it was shortened to just "K"). Built from the start with
 this project's established screen-corruption lessons: the edge-flicker
 border, and a non-blocking touch debounce. Verified on real hardware,
 then committed and pushed. See `memory.md` item 14 for full detail.
+
+### 2026-10-01
+
+- `car_game`의 100점 승리 조건을 확장: 이제 점수가 100의 배수가 될
+  때마다(100, 200, ..., 1000) 폭죽 축하 화면이 나오고, 1000점 미만
+  단계에서는 시작 버튼으로 점수를 유지한 채 이어서 진행, 1000점(최종)
+  에서는 시작 버튼으로 0점부터 재시작. 실제 하드웨어에서 확인 후 커밋.
+- 4개 앱(모래시계/계산기/자동차 게임/중고차 매장)을 "앱 목록"으로
+  정의해서 `README.md`와 `CLAUDE.md`에 표로 정리. `CLAUDE.md`에
+  누락되어 있던 `car_dealer` 관련 언급(세로 방향 목록, 가장자리 테두리
+  목록)도 함께 보완.
+- 자세한 내용은 `memory.md` 13번 항목 참고.
+
+Extended `car_game`'s 100-point win condition: the fireworks celebration
+now repeats at every multiple of 100 (100, 200, ..., 1000); pressing
+start below the final 1000 resumes with the score kept, and pressing
+start at 1000 fully restarts from zero. Verified on real hardware, then
+committed.
+
+Also defined the four apps (Sand Timer, Calculator, Car Game, Car Dealer)
+as a single "app list" and added a table for it to both `README.md` and
+`CLAUDE.md`, and filled in a few places in `CLAUDE.md` that had been
+missing `car_dealer` (the portrait-orientation list, the edge-flicker
+border list). See `memory.md` item 13 for full detail.

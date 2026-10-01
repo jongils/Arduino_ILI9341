@@ -9,6 +9,23 @@ Arduino UNO firmware for a 2.4" ILI9341 TFT shield (8-bit parallel bus, MCUFRIEN
 headers — no loose wiring for display/touch. README.md is bilingual (Korean primary,
 English below it); keep both in sync when editing it.
 
+## App list
+
+Four standalone, portrait-orientation apps live under `firmware/examples/`, each its
+own sketch with its own `display.h`/`.cpp` copy (see below for why they don't share
+one):
+
+| App | Path | What it does |
+|---|---|---|
+| Sand Timer | `firmware/examples/sand_timer` | Hourglass countdown timer, 1/5/10/30/60 min presets |
+| Calculator | `firmware/examples/calculator` | 4-function calculator with a continuously-updated expression readout |
+| Car Game | `firmware/examples/car_game` | 5-lane car-dodging game, fireworks celebration every 100 points up to 1000 |
+| Car Dealer | `firmware/examples/car_dealer` | Used-car-lot game over a 5x15 grid; first app with real text (hand-authored 5x7 font) |
+
+(`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/`paint_touch_demo`/
+`tftpaint_shield_adafruit` are landscape-orientation bring-up sketches, not part of
+this app list.)
+
 ## Build & upload
 
 Each sketch directory under `firmware/` is compiled and uploaded independently:
@@ -19,9 +36,9 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/ili9341_shiel
 arduino-cli monitor -p /dev/ttyACM0 -c baudrate=9600
 ```
 
-Same pattern for `firmware/examples/sand_timer`, `firmware/examples/calculator`, and
-`firmware/examples/car_game`. There is no test suite — verification means compiling,
-flashing to the physical UNO at `/dev/ttyACM0`, and checking on the actual screen.
+Same pattern for each app in the app list above. There is no test suite —
+verification means compiling, flashing to the physical UNO at `/dev/ttyACM0`, and
+checking on the actual screen.
 
 Only one external library is needed (for touch input — the display uses a fully
 custom driver, no library):
@@ -70,8 +87,8 @@ returning. Full pin map: `docs/ICD.md`.
 - `firmware/ili9341_shield` and `paint_touch_demo` run **landscape**
   (`MADCTL=0x28`, 320x240), where raw touch X tracks the screen's *vertical* axis and
   raw Y tracks the *horizontal* axis (swapped from the naive assumption).
-- `sand_timer`, `calculator`, and `car_game` run **portrait** (`MADCTL=0x48`,
-  240x320), where the touch axes are *not* swapped.
+- `sand_timer`, `calculator`, `car_game`, and `car_dealer` run **portrait**
+  (`MADCTL=0x48`, 240x320), where the touch axes are *not* swapped.
 
 Both orientations have their own separately-measured `TS_*` raw ADC calibration
 constants in each sketch's touch code — don't copy one orientation's calibration
@@ -80,10 +97,11 @@ values into the other.
 ### Screen-edge flicker workaround
 
 A thin, unexplained flicker at the screen edge (root cause never found — see
-`docs/known-issues.md`) is masked in `sand_timer`, `calculator`, and `car_game` by
-drawing a 3px white/opaque border along the top/left/right edges after every screen
-clear (the button row's own border already covers the bottom edge). Keep this border
-redraw when touching screen-clearing code in those sketches.
+`docs/known-issues.md`) is masked in `sand_timer`, `calculator`, `car_game`, and
+`car_dealer` by drawing a 3px white/opaque border along the top/left/right edges
+after every screen clear (a button row's own border covers the bottom edge where one
+exists; `car_dealer`'s grid screen has no buttons, so it draws all 4 edges). Keep
+this border redraw when touching screen-clearing code in those sketches.
 
 ### Backlight
 

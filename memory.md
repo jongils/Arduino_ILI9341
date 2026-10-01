@@ -235,13 +235,19 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/calc
 - 점수: 장애물을 하나 피할 때마다(부딪히지 않고 도로 하단까지 통과하면)
   1점 증가. 10점 넘을 때마다 낙하 속도가 조금씩 빨라짐(상한 있음,
   `fallStep()`).
-- **100점 승리 + 폭죽 애니메이션**: 점수가 100점(`kWinScore`)에 도달하면
-  즉시 게임을 멈추고(`STATE_WIN`) 도로를 검은 화면으로 바꾼 뒤, 무작위
-  위치에서 8방향으로 퍼지는 작은 점들로 이루어진 폭죽이 계속 터짐.
-  폭죽 색은 빨강/노랑/초록/시안/파랑/마젠타/흰색 중 매번 무작위로
-  선택되고, 최대 3개가 동시에 터질 수 있음(`Firework` 구조체,
-  `winTick()`/`trySpawnFirework()`/`paintFireworkRing()`). 삼각함수 없이
-  고정된 8방향 벡터로 구현. 시작 버튼으로 다시 시작 가능.
+- **100점마다 반복되는 폭죽 축하 + 최종 1000점**: 점수가 100의 배수가
+  될 때마다(`kMilestoneStep=100`) 게임을 멈추고(`STATE_WIN`) 도로를
+  검은 화면으로 바꾼 뒤, 무작위 위치에서 8방향으로 퍼지는 작은 점들로
+  이루어진 폭죽이 계속 터짐. 폭죽 색은 빨강/노랑/초록/시안/파랑/
+  마젠타/흰색 중 매번 무작위로 선택되고, 최대 3개가 동시에 터질 수
+  있음(`Firework` 구조체, `winTick()`/`trySpawnFirework()`/
+  `paintFireworkRing()`). 삼각함수 없이 고정된 8방향 벡터로 구현.
+  1000점(`kFinalScore`) 미만의 중간 단계에서 시작 버튼을 누르면
+  점수는 유지한 채 도로/차량/장애물만 초기화되어 이어서 진행
+  (`resumeGame()`, `resetRoundState()`로 `startGame()`과 로직 공유).
+  1000점(최종 단계)에서 시작 버튼을 누르면 0점부터 완전히 재시작.
+  (최초 구현은 100점에서 게임이 완전히 끝나는 단일 승리 조건이었으나,
+  반복되는 중간 축하 + 1000점 최종 목표로 확장함.)
 - 화면 가장자리 깜빡임 방지용 3px 흰색 테두리 처음부터 포함.
 
 #### 버그 수정: 차량이 화면 하단에 너무 가까워서 "이미 지난 장애물"에도 걸리던 문제
@@ -667,14 +673,20 @@ the same touch calibration). Confirmed working on real hardware:
   unmistakable regardless of body color.
 - Score: +1 for every obstacle dodged (passed without a collision). Every
   10 points, the fall speed ticks up a little (capped, see `fallStep()`).
-- **Win at 100 points + fireworks**: reaching a score of 100
-  (`kWinScore`) immediately stops the game (`STATE_WIN`), clears the road
-  to black, and keeps launching small 8-point fireworks bursts at random
-  positions - each a random color from red/yellow/green/cyan/blue/
-  magenta/white, up to 3 bursts active at once (`Firework` struct,
-  `winTick()`/`trySpawnFirework()`/`paintFireworkRing()`). Built from 8
-  fixed direction vectors instead of trig. The start button restarts from
-  this state too.
+- **A repeating fireworks celebration every 100 points, up to a final
+  1000**: reaching a multiple of 100 (`kMilestoneStep=100`) stops the
+  game (`STATE_WIN`), clears the road to black, and keeps launching small
+  8-point fireworks bursts at random positions - each a random color from
+  red/yellow/green/cyan/blue/magenta/white, up to 3 bursts active at once
+  (`Firework` struct, `winTick()`/`trySpawnFirework()`/
+  `paintFireworkRing()`). Built from 8 fixed direction vectors instead of
+  trig. Pressing start at any milestone below 1000 (`kFinalScore`)
+  resumes with the score kept and the road/car/obstacles reset
+  (`resumeGame()`, sharing `resetRoundState()` with `startGame()`);
+  pressing start at 1000 fully restarts from zero. (The original version
+  ended the game outright at a single 100-point win condition; this
+  extends it to repeating mid-game celebrations with a 1000-point final
+  goal.)
 - Includes the 3px white edge-flicker border from the start.
 
 #### Bug fix: the car sat too close to the bottom edge, catching "already-passed" obstacles
