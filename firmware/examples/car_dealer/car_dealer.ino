@@ -39,6 +39,7 @@
 #include <TouchScreen.h>
 #include <stdlib.h>
 #include <string.h>
+#include <avr/pgmspace.h>
 
 #define YP A1
 #define XM A2
@@ -59,52 +60,60 @@ TouchScreen ts(XP, YP, XM, YM, 300);
 // Each glyph is 7 rows; each row's lower 5 bits are pixels, MSB-first
 // (bit 4 = leftmost column). Binary literals are used instead of hex so
 // the bit pattern reads the same as the letter's shape.
+//
+// Glyph tables are PROGMEM (flash, not RAM) - at 38 glyphs x 7 bytes
+// this was the single biggest RAM consumer in the sketch. Every read
+// through one of these arrays must go through pgm_read_byte() (see
+// drawChar() below), never a plain [] index - on AVR's Harvard
+// architecture, flash and RAM are different address spaces, and a plain
+// read at a flash address silently returns the wrong data instead of
+// erroring.
 namespace font {
 constexpr int16_t kGlyphW = 5;
 constexpr int16_t kGlyphH = 7;
 
-const uint8_t kA[7] = {0b01110, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001};
-const uint8_t kB[7] = {0b11110, 0b10001, 0b10001, 0b11110, 0b10001, 0b10001, 0b11110};
-const uint8_t kC[7] = {0b01111, 0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b01111};
-const uint8_t kD[7] = {0b11110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b11110};
-const uint8_t kE[7] = {0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b11111};
-const uint8_t kF[7] = {0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b10000};
-const uint8_t kG[7] = {0b01111, 0b10000, 0b10000, 0b10111, 0b10001, 0b10001, 0b01111};
-const uint8_t kH[7] = {0b10001, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001};
-const uint8_t kI[7] = {0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b11111};
-const uint8_t kJ[7] = {0b00111, 0b00010, 0b00010, 0b00010, 0b00010, 0b10010, 0b01100};
-const uint8_t kK[7] = {0b10001, 0b10010, 0b10100, 0b11000, 0b10100, 0b10010, 0b10001};
-const uint8_t kL[7] = {0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b11111};
-const uint8_t kM[7] = {0b10001, 0b11011, 0b10101, 0b10001, 0b10001, 0b10001, 0b10001};
-const uint8_t kN[7] = {0b10001, 0b11001, 0b10101, 0b10011, 0b10001, 0b10001, 0b10001};
-const uint8_t kO[7] = {0b01110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110};
-const uint8_t kP[7] = {0b11110, 0b10001, 0b10001, 0b11110, 0b10000, 0b10000, 0b10000};
-const uint8_t kQ[7] = {0b01110, 0b10001, 0b10001, 0b10001, 0b10101, 0b10010, 0b01101};
-const uint8_t kR[7] = {0b11110, 0b10001, 0b10001, 0b11110, 0b10100, 0b10010, 0b10001};
-const uint8_t kS[7] = {0b01111, 0b10000, 0b10000, 0b01110, 0b00001, 0b00001, 0b11110};
-const uint8_t kT[7] = {0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100};
-const uint8_t kU[7] = {0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110};
-const uint8_t kV[7] = {0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01010, 0b00100};
-const uint8_t kW[7] = {0b10001, 0b10001, 0b10001, 0b10101, 0b10101, 0b11011, 0b10001};
-const uint8_t kX[7] = {0b10001, 0b10001, 0b01010, 0b00100, 0b01010, 0b10001, 0b10001};
-const uint8_t kY[7] = {0b10001, 0b10001, 0b01010, 0b00100, 0b00100, 0b00100, 0b00100};
-const uint8_t kZ[7] = {0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b11111};
+const uint8_t kA[7] PROGMEM = {0b01110, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001};
+const uint8_t kB[7] PROGMEM = {0b11110, 0b10001, 0b10001, 0b11110, 0b10001, 0b10001, 0b11110};
+const uint8_t kC[7] PROGMEM = {0b01111, 0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b01111};
+const uint8_t kD[7] PROGMEM = {0b11110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b11110};
+const uint8_t kE[7] PROGMEM = {0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b11111};
+const uint8_t kF[7] PROGMEM = {0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b10000};
+const uint8_t kG[7] PROGMEM = {0b01111, 0b10000, 0b10000, 0b10111, 0b10001, 0b10001, 0b01111};
+const uint8_t kH[7] PROGMEM = {0b10001, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001};
+const uint8_t kI[7] PROGMEM = {0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b11111};
+const uint8_t kJ[7] PROGMEM = {0b00111, 0b00010, 0b00010, 0b00010, 0b00010, 0b10010, 0b01100};
+const uint8_t kK[7] PROGMEM = {0b10001, 0b10010, 0b10100, 0b11000, 0b10100, 0b10010, 0b10001};
+const uint8_t kL[7] PROGMEM = {0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b11111};
+const uint8_t kM[7] PROGMEM = {0b10001, 0b11011, 0b10101, 0b10001, 0b10001, 0b10001, 0b10001};
+const uint8_t kN[7] PROGMEM = {0b10001, 0b11001, 0b10101, 0b10011, 0b10001, 0b10001, 0b10001};
+const uint8_t kO[7] PROGMEM = {0b01110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110};
+const uint8_t kP[7] PROGMEM = {0b11110, 0b10001, 0b10001, 0b11110, 0b10000, 0b10000, 0b10000};
+const uint8_t kQ[7] PROGMEM = {0b01110, 0b10001, 0b10001, 0b10001, 0b10101, 0b10010, 0b01101};
+const uint8_t kR[7] PROGMEM = {0b11110, 0b10001, 0b10001, 0b11110, 0b10100, 0b10010, 0b10001};
+const uint8_t kS[7] PROGMEM = {0b01111, 0b10000, 0b10000, 0b01110, 0b00001, 0b00001, 0b11110};
+const uint8_t kT[7] PROGMEM = {0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100};
+const uint8_t kU[7] PROGMEM = {0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110};
+const uint8_t kV[7] PROGMEM = {0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01010, 0b00100};
+const uint8_t kW[7] PROGMEM = {0b10001, 0b10001, 0b10001, 0b10101, 0b10101, 0b11011, 0b10001};
+const uint8_t kX[7] PROGMEM = {0b10001, 0b10001, 0b01010, 0b00100, 0b01010, 0b10001, 0b10001};
+const uint8_t kY[7] PROGMEM = {0b10001, 0b10001, 0b01010, 0b00100, 0b00100, 0b00100, 0b00100};
+const uint8_t kZ[7] PROGMEM = {0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b11111};
 
-const uint8_t k0[7] = {0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110};
-const uint8_t k1[7] = {0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110};
-const uint8_t k2[7] = {0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b01000, 0b11111};
-const uint8_t k3[7] = {0b01110, 0b10001, 0b00001, 0b00110, 0b00001, 0b10001, 0b01110};
-const uint8_t k4[7] = {0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010};
-const uint8_t k5[7] = {0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110};
-const uint8_t k6[7] = {0b00110, 0b01000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110};
-const uint8_t k7[7] = {0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000};
-const uint8_t k8[7] = {0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110};
-const uint8_t k9[7] = {0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100};
+const uint8_t k0[7] PROGMEM = {0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110};
+const uint8_t k1[7] PROGMEM = {0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110};
+const uint8_t k2[7] PROGMEM = {0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b01000, 0b11111};
+const uint8_t k3[7] PROGMEM = {0b01110, 0b10001, 0b00001, 0b00110, 0b00001, 0b10001, 0b01110};
+const uint8_t k4[7] PROGMEM = {0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010};
+const uint8_t k5[7] PROGMEM = {0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110};
+const uint8_t k6[7] PROGMEM = {0b00110, 0b01000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110};
+const uint8_t k7[7] PROGMEM = {0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000};
+const uint8_t k8[7] PROGMEM = {0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110};
+const uint8_t k9[7] PROGMEM = {0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100};
 
-const uint8_t kSpace[7] = {0, 0, 0, 0, 0, 0, 0};
-const uint8_t kColon[7] = {0, 0b00100, 0, 0, 0, 0b00100, 0};
-const uint8_t kComma[7] = {0, 0, 0, 0, 0, 0b00110, 0b00100};
-const uint8_t kPeriod[7] = {0, 0, 0, 0, 0, 0, 0b00100};
+const uint8_t kSpace[7] PROGMEM = {0, 0, 0, 0, 0, 0, 0};
+const uint8_t kColon[7] PROGMEM = {0, 0b00100, 0, 0, 0, 0b00100, 0};
+const uint8_t kComma[7] PROGMEM = {0, 0, 0, 0, 0, 0b00110, 0b00100};
+const uint8_t kPeriod[7] PROGMEM = {0, 0, 0, 0, 0, 0, 0b00100};
 
 const uint8_t *const kLetters[26] = {
     kA, kB, kC, kD, kE, kF, kG, kH, kI, kJ, kK, kL, kM,
@@ -127,7 +136,7 @@ const uint8_t *glyphFor(char c) {
 void drawChar(int16_t x, int16_t y, char c, uint8_t scale, uint16_t color) {
   const uint8_t *g = glyphFor(c);
   for (int16_t row = 0; row < kGlyphH; row++) {
-    uint8_t bits = g[row];
+    uint8_t bits = pgm_read_byte(&g[row]);
     int16_t col = 0;
     while (col < kGlyphW) {
       if (bits & (0x10 >> col)) {
@@ -161,28 +170,85 @@ void drawText(int16_t x, int16_t y, const char *s, uint8_t scale, uint16_t color
 // generated car is still a realistic combination (never e.g. a "FORD
 // SOUL"), while each make now has more than one possible model.
 namespace cardb {
-const char *const kToyotaModels[] = {"COROLLA", "CAMRY", "RAV4"};
-const char *const kHondaModels[] = {"CIVIC", "ACCORD", "CRV"};
-const char *const kFordModels[] = {"FOCUS", "FUSION", "ESCAPE"};
-const char *const kHyundaiModels[] = {"ELANTRA", "SONATA", "TUCSON"};
-const char *const kKiaModels[] = {"SOUL", "FORTE", "SPORTAGE"};
-const char *const kChevyModels[] = {"MALIBU", "CRUZE", "EQUINOX"};
-const char *const kNissanModels[] = {"SENTRA", "ALTIMA", "ROGUE"};
-const char *const kMazdaModels[] = {"MAZDA3", "MAZDA6", "CX5"};
-const char *const kSubaruModels[] = {"IMPREZA", "LEGACY", "OUTBACK"};
-const char *const kVwModels[] = {"JETTA", "GOLF", "TIGUAN"};
+// Every make/model name string lives in PROGMEM (flash) - these were
+// the other big RAM consumer, especially once each make got 3 models
+// instead of 1. The pointer arrays below (kToyotaModels[] etc. and
+// kMakes[] itself) stay in ordinary RAM for simplicity - only the
+// actual characters are in flash. Read a single character with
+// pgm_read_byte() (e.g. the grid-cell hint letter), or a whole name
+// with strcpy_P() into a local buffer (e.g. the detail screen) - never
+// dereference these pointers directly.
+const char kToyota[] PROGMEM = "TOYOTA";
+const char kCorolla[] PROGMEM = "COROLLA";
+const char kCamry[] PROGMEM = "CAMRY";
+const char kRav4[] PROGMEM = "RAV4";
+const char *const kToyotaModels[] = {kCorolla, kCamry, kRav4};
+
+const char kHonda[] PROGMEM = "HONDA";
+const char kCivic[] PROGMEM = "CIVIC";
+const char kAccord[] PROGMEM = "ACCORD";
+const char kCrv[] PROGMEM = "CRV";
+const char *const kHondaModels[] = {kCivic, kAccord, kCrv};
+
+const char kFord[] PROGMEM = "FORD";
+const char kFocus[] PROGMEM = "FOCUS";
+const char kFusion[] PROGMEM = "FUSION";
+const char kEscape[] PROGMEM = "ESCAPE";
+const char *const kFordModels[] = {kFocus, kFusion, kEscape};
+
+const char kHyundai[] PROGMEM = "HYUNDAI";
+const char kElantra[] PROGMEM = "ELANTRA";
+const char kSonata[] PROGMEM = "SONATA";
+const char kTucson[] PROGMEM = "TUCSON";
+const char *const kHyundaiModels[] = {kElantra, kSonata, kTucson};
+
+const char kKia[] PROGMEM = "KIA";
+const char kSoul[] PROGMEM = "SOUL";
+const char kForte[] PROGMEM = "FORTE";
+const char kSportage[] PROGMEM = "SPORTAGE";
+const char *const kKiaModels[] = {kSoul, kForte, kSportage};
+
+const char kChevy[] PROGMEM = "CHEVY";
+const char kMalibu[] PROGMEM = "MALIBU";
+const char kCruze[] PROGMEM = "CRUZE";
+const char kEquinox[] PROGMEM = "EQUINOX";
+const char *const kChevyModels[] = {kMalibu, kCruze, kEquinox};
+
+const char kNissan[] PROGMEM = "NISSAN";
+const char kSentra[] PROGMEM = "SENTRA";
+const char kAltima[] PROGMEM = "ALTIMA";
+const char kRogue[] PROGMEM = "ROGUE";
+const char *const kNissanModels[] = {kSentra, kAltima, kRogue};
+
+const char kMazda[] PROGMEM = "MAZDA";
+const char kMazda3[] PROGMEM = "MAZDA3";
+const char kMazda6[] PROGMEM = "MAZDA6";
+const char kCx5[] PROGMEM = "CX5";
+const char *const kMazdaModels[] = {kMazda3, kMazda6, kCx5};
+
+const char kSubaru[] PROGMEM = "SUBARU";
+const char kImpreza[] PROGMEM = "IMPREZA";
+const char kLegacy[] PROGMEM = "LEGACY";
+const char kOutback[] PROGMEM = "OUTBACK";
+const char *const kSubaruModels[] = {kImpreza, kLegacy, kOutback};
+
+const char kVw[] PROGMEM = "VW";
+const char kJetta[] PROGMEM = "JETTA";
+const char kGolf[] PROGMEM = "GOLF";
+const char kTiguan[] PROGMEM = "TIGUAN";
+const char *const kVwModels[] = {kJetta, kGolf, kTiguan};
 
 struct Make {
-  const char *name;
-  const char *const *models;
+  const char *name; // PROGMEM string
+  const char *const *models; // RAM array of PROGMEM string pointers
   uint8_t modelCount;
 };
 const Make kMakes[] = {
-    {"TOYOTA", kToyotaModels, 3},  {"HONDA", kHondaModels, 3},
-    {"FORD", kFordModels, 3},      {"HYUNDAI", kHyundaiModels, 3},
-    {"KIA", kKiaModels, 3},        {"CHEVY", kChevyModels, 3},
-    {"NISSAN", kNissanModels, 3},  {"MAZDA", kMazdaModels, 3},
-    {"SUBARU", kSubaruModels, 3},  {"VW", kVwModels, 3},
+    {kToyota, kToyotaModels, 3},  {kHonda, kHondaModels, 3},
+    {kFord, kFordModels, 3},      {kHyundai, kHyundaiModels, 3},
+    {kKia, kKiaModels, 3},        {kChevy, kChevyModels, 3},
+    {kNissan, kNissanModels, 3},  {kMazda, kMazdaModels, 3},
+    {kSubaru, kSubaruModels, 3},  {kVw, kVwModels, 3},
 };
 constexpr uint8_t kMakeCount = sizeof(kMakes) / sizeof(kMakes[0]);
 
@@ -305,7 +371,7 @@ void drawCell(int16_t idx) {
   if (lot[idx].occupied) {
     // A single-letter hint (the make's first letter) so an occupied lot
     // is recognizable at a glance - full details are one tap away.
-    char letter = cardb::kMakes[lot[idx].make].name[0];
+    char letter = pgm_read_byte(cardb::kMakes[lot[idx].make].name);
     int16_t gx = x + (cellW - font::kGlyphW * 2) / 2;
     int16_t gy = y + (cellH - font::kGlyphH * 2) / 2;
     font::drawChar(gx, gy, letter, 2, TFT_WHITE);
@@ -367,8 +433,18 @@ void drawDetail(uint8_t idx) {
   char buf[12];
   int16_t y = 20;
 
-  y = drawInfoLine(y, "MAKE", mk.name);
-  y = drawInfoLine(y, "MODEL", mk.models[c.model]);
+  // mk.name and the model name are PROGMEM pointers - copy each into a
+  // small RAM buffer so drawInfoLine()/font::drawText() (which read a
+  // plain RAM C-string) can use them as-is. 10 bytes comfortably covers
+  // the longest make ("HYUNDAI") and model ("SPORTAGE") plus the
+  // terminator.
+  char makeBuf[10], modelBuf[10];
+  strcpy_P(makeBuf, mk.name);
+  strcpy_P(modelBuf, mk.models[c.model]); // mk.models[] is a plain RAM
+                                           // pointer array; only the
+                                           // string it points to is PROGMEM
+  y = drawInfoLine(y, "MAKE", makeBuf);
+  y = drawInfoLine(y, "MODEL", modelBuf);
 
   itoa(cardb::kYearBase + c.yearOffset, buf, 10);
   y = drawInfoLine(y, "YEAR", buf);

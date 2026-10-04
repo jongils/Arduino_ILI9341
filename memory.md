@@ -432,16 +432,36 @@ GRAM을 동기화 없이 계속 스캔해서 보여주는데, 장애물이 한 �
   15×21=315≤320)해서 칸이 화면 밖으로 나가거나 다른 영역을 침범할
   가능성을 애초에 차단.
 
-#### RAM 사용량 참고
+#### RAM 사용량 참고 → PROGMEM 적용으로 해결
 
 컴파일 시 RAM 1,232~1,260 bytes(약 60~61%, 전체 2,048 bytes 중) 사용 —
 75칸 데이터(칸당 6 bytes)와 폰트 테이블(글자당 7 bytes) 때문에 다른
-예제들보다 여유가 적은 편(free 792~816 bytes)이지만, 재귀나 큰 지역
-버퍼가 없어 실기기에서 정상 동작 확인됨. 제조사별 모델 3개로 늘린
-뒤에는 1,531 bytes(74%, free 517 bytes)까지 올라감 — 모델 이름 문자열과
-칸당 데이터가 1바이트(`combo` → `make`+`model`) 늘어난 만큼 커짐. 아직
-여유가 있지만(다른 예제들보다 확연히 적음), 모델을 더 추가하게 되면
-문자열을 PROGMEM으로 옮기는 것도 고려할 필요가 있음.
+예제들보다 여유가 적은 편(free 792~816 bytes)이었음. 제조사별 모델
+3개로 늘린 뒤에는 1,531 bytes(74%, free 517 bytes)까지 올라감 — 모델
+이름 문자열과 칸당 데이터가 1바이트(`combo` → `make`+`model`) 늘어난
+만큼 커짐.
+
+이후 사용자가 "아두이노 공간이 계속 부족해진다, SD카드 슬롯을 활용할
+수 있나" 질문 → SD카드는 느리고(폰트처럼 자주 읽는 데이터엔 부적합)
+라이브러리 자체도 RAM(섹터 버퍼 512 bytes)을 먹어서 역효과 가능성이
+있다고 판단, 대신 **PROGMEM**(상수 데이터를 RAM이 아니라 플래시에
+저장)을 먼저 적용하기로 함:
+
+- 폰트 글리프 테이블(38글자 × 7 bytes = 266 bytes)을 `PROGMEM`으로
+  이동, `drawChar()`에서 `pgm_read_byte()`로 읽도록 수정.
+- 제조사/모델 이름 문자열 전체(제조사 10개 + 모델 30개)를 각각
+  `PROGMEM` 문자열로 선언. 포인터 배열(`kToyotaModels[]` 등)과
+  `Make` 구조체 배열(`kMakes[]`) 자체는 코드 변경을 최소화하기 위해
+  그대로 RAM에 둠 — 실제 글자 바이트만 플래시로 옮긴 것. 화면에
+  표시할 때는 `strcpy_P()`로 임시 스택 버퍼에 복사해서 기존
+  `drawText()`/`drawInfoLine()`을 그대로 재사용(폰트 코드 자체를
+  PROGMEM 인식용으로 중복 작성하지 않음). 한 글자만 필요한 그리드
+  힌트는 `pgm_read_byte()`로 직접 읽음.
+
+**결과**: RAM 1,531 bytes(74%) → 993 bytes(48%)로 538 bytes 절약(여유
+517 → 1,055 bytes), 플래시는 거의 그대로(26%, PROGMEM은 데이터를
+플래시의 다른 섹션으로 옮기는 것뿐이라 추가 비용이 거의 없음). 다른
+예제들과 비슷한 수준의 여유를 되찾음.
 
 #### 빌드/업로드
 
@@ -922,18 +942,38 @@ consistent with this project's "no display library" approach:
 - Cell sizing divides the screen exactly (5*48=240, 15*21=315<=320), so
   cells can never extend outside the screen or into another region.
 
-#### RAM note
+#### RAM note -> fixed with PROGMEM
 
 Compiles to 1,232-1,260 bytes of RAM (about 60-61% of the 2,048-byte
 budget) - less headroom than the other examples (792-816 bytes free),
 mostly from the 75-space grid data (6 bytes/space) and the font table (7
-bytes/glyph), but confirmed working on real hardware since nothing here
-recurses or uses large local buffers. After expanding to 3 models per
-make, this climbed to 1,531 bytes (74%, 517 bytes free) - the model name
-strings plus 1 extra byte per space (`combo` -> `make`+`model`). Still
-has headroom, but noticeably less than every other example; adding more
-models later should probably move the strings to PROGMEM instead of
-growing RAM further.
+bytes/glyph). After expanding to 3 models per make, this climbed to
+1,531 bytes (74%, 517 bytes free) - the model name strings plus 1 extra
+byte per space (`combo` -> `make`+`model`).
+
+The user then asked whether the Arduino running low on space could be
+helped by the shield's microSD slot. Verdict: SD is the wrong tool here
+- it's slow (bad for data read as often as the font) and the SD library
+itself eats RAM (a 512-byte sector buffer alone), which could make
+things worse rather than better. **PROGMEM** (storing constant data in
+flash instead of RAM) was applied first instead:
+
+- The font glyph tables (38 glyphs x 7 bytes = 266 bytes) moved to
+  `PROGMEM`, read via `pgm_read_byte()` in `drawChar()`.
+- Every make/model name string (10 makes + 30 models) was declared as
+  its own `PROGMEM` string. The pointer arrays (`kToyotaModels[]` etc.)
+  and the `Make` struct array (`kMakes[]`) were deliberately left as
+  plain RAM arrays to keep the change minimal - only the actual
+  characters moved to flash. Displaying a name copies it into a small
+  stack buffer with `strcpy_P()` so the existing `drawText()`/
+  `drawInfoLine()` could be reused unchanged (no PROGMEM-aware
+  duplicate of the font-drawing code needed); the single-character grid
+  hint reads directly with `pgm_read_byte()`.
+
+**Result**: RAM dropped from 1,531 bytes (74%) to 993 bytes (48%) - 538
+bytes saved (517 -> 1,055 bytes free) - while flash barely moved (still
+~26%; PROGMEM just relocates data within flash, it doesn't add much).
+Headroom is now back in line with the other examples.
 
 #### Build/upload
 

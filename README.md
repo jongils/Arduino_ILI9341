@@ -531,3 +531,28 @@ from within that make's list only. RAM usage rose from 61% to 74% (517
 bytes free) but is still within budget. Upload is pending a board
 connection. See `memory.md` items 13 (car_game experiment) and 14
 (car_dealer) for full detail.
+
+- 사용자가 "아두이노 공간이 계속 부족해지는데 ILI9341 보드의 SD카드
+  슬롯을 활용할 수 있나"라고 질문 → SD카드는 느리고(폰트처럼 자주
+  읽는 데이터엔 부적합) `SD` 라이브러리 자체도 RAM을 적지 않게 써서
+  (512 bytes 섹터 버퍼) 역효과 가능성이 있다고 판단, **PROGMEM**을
+  먼저 적용하기로 함.
+- `car_dealer`의 폰트 글리프 테이블(38글자)과 제조사/모델 이름 문자열
+  전체(10개+30개)를 `PROGMEM`으로 이동. 포인터 배열/구조체는 RAM에
+  그대로 둬서 변경을 최소화하고, 실제 글자 데이터만 플래시로 옮김.
+  결과: RAM 1,531 bytes(74%) → 993 bytes(48%), 538 bytes 절약. 보드가
+  연결되어 있지 않아 업로드는 대기 중.
+- 자세한 내용은 `memory.md` 14번 항목 참고.
+
+The user asked whether the ILI9341 board's microSD slot could help with
+the Arduino running low on space. Verdict: SD is the wrong tool for this
+- it's slow (bad for frequently-read data like a font) and the `SD`
+library itself uses a fair amount of RAM (a 512-byte sector buffer), so
+it could make things worse. **PROGMEM** was applied first instead.
+
+Moved `car_dealer`'s font glyph tables (38 glyphs) and all of its make/
+model name strings (10 makes + 30 models) into `PROGMEM`. The pointer
+arrays and structs stay in ordinary RAM to keep the change minimal -
+only the actual characters moved to flash. Result: RAM dropped from
+1,531 bytes (74%) to 993 bytes (48%), a 538-byte saving. Upload is
+pending a board connection. See `memory.md` item 14 for full detail.
