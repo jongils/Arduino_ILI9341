@@ -155,21 +155,36 @@ void drawText(int16_t x, int16_t y, const char *s, uint8_t scale, uint16_t color
 }
 } // namespace font
 
-// ---- A small fixed pool of make/model combos to draw from - this is
-// the "database" of possible listings. Paired (not independently
-// randomized) so every generated car is a realistic combination. ----
+// ---- A small fixed pool of makes, each with its own small pool of
+// models, to draw from - this is the "database" of possible listings.
+// Models are only randomized within their own make's list, so every
+// generated car is still a realistic combination (never e.g. a "FORD
+// SOUL"), while each make now has more than one possible model.
 namespace cardb {
-struct Combo {
-  const char *make;
-  const char *model;
+const char *const kToyotaModels[] = {"COROLLA", "CAMRY", "RAV4"};
+const char *const kHondaModels[] = {"CIVIC", "ACCORD", "CRV"};
+const char *const kFordModels[] = {"FOCUS", "FUSION", "ESCAPE"};
+const char *const kHyundaiModels[] = {"ELANTRA", "SONATA", "TUCSON"};
+const char *const kKiaModels[] = {"SOUL", "FORTE", "SPORTAGE"};
+const char *const kChevyModels[] = {"MALIBU", "CRUZE", "EQUINOX"};
+const char *const kNissanModels[] = {"SENTRA", "ALTIMA", "ROGUE"};
+const char *const kMazdaModels[] = {"MAZDA3", "MAZDA6", "CX5"};
+const char *const kSubaruModels[] = {"IMPREZA", "LEGACY", "OUTBACK"};
+const char *const kVwModels[] = {"JETTA", "GOLF", "TIGUAN"};
+
+struct Make {
+  const char *name;
+  const char *const *models;
+  uint8_t modelCount;
 };
-const Combo kCombos[] = {
-    {"TOYOTA", "COROLLA"}, {"HONDA", "CIVIC"},   {"FORD", "FOCUS"},
-    {"HYUNDAI", "ELANTRA"}, {"KIA", "SOUL"},      {"CHEVY", "MALIBU"},
-    {"NISSAN", "SENTRA"},   {"MAZDA", "MAZDA3"},  {"SUBARU", "IMPREZA"},
-    {"VW", "JETTA"},
+const Make kMakes[] = {
+    {"TOYOTA", kToyotaModels, 3},  {"HONDA", kHondaModels, 3},
+    {"FORD", kFordModels, 3},      {"HYUNDAI", kHyundaiModels, 3},
+    {"KIA", kKiaModels, 3},        {"CHEVY", kChevyModels, 3},
+    {"NISSAN", kNissanModels, 3},  {"MAZDA", kMazdaModels, 3},
+    {"SUBARU", kSubaruModels, 3},  {"VW", kVwModels, 3},
 };
-constexpr uint8_t kComboCount = sizeof(kCombos) / sizeof(kCombos[0]);
+constexpr uint8_t kMakeCount = sizeof(kMakes) / sizeof(kMakes[0]);
 
 constexpr uint16_t kYearBase = 2008;
 constexpr uint8_t kYearSpan = 16;      // 2008-2023
@@ -208,7 +223,8 @@ using namespace layout;
 
 struct CarListing {
   bool occupied;
-  uint8_t combo;
+  uint8_t make;
+  uint8_t model;
   uint8_t yearOffset;
   uint8_t mpg;
   uint8_t mileageK;
@@ -226,7 +242,8 @@ constexpr unsigned long kDebounceMs = 250;
 void generateCar(uint8_t idx) {
   CarListing &c = lot[idx];
   c.occupied = true;
-  c.combo = random(0, cardb::kComboCount);
+  c.make = random(0, cardb::kMakeCount);
+  c.model = random(0, cardb::kMakes[c.make].modelCount);
   c.yearOffset = random(0, cardb::kYearSpan);
   c.mpg = random(cardb::kMpgMin, cardb::kMpgMax + 1);
   c.mileageK = random(cardb::kMileageKMin, cardb::kMileageKMax + 1);
@@ -288,7 +305,7 @@ void drawCell(int16_t idx) {
   if (lot[idx].occupied) {
     // A single-letter hint (the make's first letter) so an occupied lot
     // is recognizable at a glance - full details are one tap away.
-    char letter = cardb::kCombos[lot[idx].combo].make[0];
+    char letter = cardb::kMakes[lot[idx].make].name[0];
     int16_t gx = x + (cellW - font::kGlyphW * 2) / 2;
     int16_t gy = y + (cellH - font::kGlyphH * 2) / 2;
     font::drawChar(gx, gy, letter, 2, TFT_WHITE);
@@ -346,12 +363,12 @@ void drawDetail(uint8_t idx) {
   displayFillRect(0, 0, displayWidth(), buttonTop, TFT_BLACK);
 
   const CarListing &c = lot[idx];
-  const cardb::Combo &combo = cardb::kCombos[c.combo];
+  const cardb::Make &mk = cardb::kMakes[c.make];
   char buf[12];
   int16_t y = 20;
 
-  y = drawInfoLine(y, "MAKE", combo.make);
-  y = drawInfoLine(y, "MODEL", combo.model);
+  y = drawInfoLine(y, "MAKE", mk.name);
+  y = drawInfoLine(y, "MODEL", mk.models[c.model]);
 
   itoa(cardb::kYearBase + c.yearOffset, buf, 10);
   y = drawInfoLine(y, "YEAR", buf);

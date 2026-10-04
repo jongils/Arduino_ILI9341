@@ -324,6 +324,34 @@ arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_game
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_game
 ```
 
+#### 실험: 움직임 중 깜빡임 줄이기 (`car_game_flicker_fix`, 아직 실기기 미검증)
+
+사용자가 "전체적으로 움직이는 모션(장애물 낙하 등)에서 깜빡임처럼
+보인다"고 보고 — 기존에 알려진 화면 가장자리 얇은 깜빡임(위 항목들,
+`docs/known-issues.md`)과는 다른 증상. 원인 분석: 이 패널은 자체
+GRAM을 동기화 없이 계속 스캔해서 보여주는데, 장애물이 한 칸 떨어질
+때마다 "이전 위치 전체를 검정으로 지우기" + "새 위치 전체를 색으로
+그리기"를 완전히 분리된 두 번의 버스 쓰기로 처리하고 있었음. 이
+드라이버는 이 패널의 화면 깨짐을 막기 위해 일부러 느린(매번 핀을
+새로 조회하는) WR 스트로브 방식을 쓰고 있어서(`docs/known-issues.md`),
+그 "지우기↔그리기" 사이의 틈이 더 넓어지고, 패널이 하필 그 틈에
+해당 줄을 스캔하면 깜빡이는 것처럼 보일 가능성이 있다고 판단함.
+
+**시도한 수정**: 장애물의 낙하 속도(`fallStep()`, 3~9px)가 장애물
+높이(24px)보다 항상 훨씬 작기 때문에, 이전 사각형과 새 사각형은
+대부분 겹침. 겹치지 않는 윗부분 한 줄(`step`만큼)만 검정으로 지우고,
+나머지 겹치는 영역은 지우는 과정 없이 새 사각형을 그리는 한 번의
+쓰기로 바로 덮어씀 — 겹치는 영역이 "잠깐 비어있는" 상태를 거치지
+않게 해서 깜빡임 노출 시간을 줄이는 시도. WR 스트로브 타이밍 자체는
+전혀 건드리지 않음(CLAUDE.md에서 금지한 부분).
+
+기존 `car_game`과 비교 검증하기 위해 별도 스케치
+`firmware/examples/car_game_flicker_fix`로 복사해서 수정 — 기존
+`car_game`은 전혀 손대지 않음(이전 `car_game_optimized` 실험과 같은
+패턴). 컴파일은 성공했으나, **이 시점까지 실제 하드웨어에서 업로드/
+검증은 못함**(보드가 USB로 연결되어 있지 않아서) — 이후 세션에서
+검증 결과에 따라 `car_game`에 병합하거나 폐기할 것.
+
 ### 14. car_dealer 예제: 중고차 매장 게임 + 이 프로젝트 최초의 텍스트 폰트 (완전히 동작 확인됨)
 
 `firmware/examples/car_dealer` — sand_timer/calculator/car_game와 같은
@@ -342,11 +370,15 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   - 빈 칸 선택 → **그 자리에서 즉시 새 차량을 랜덤 생성**하고 같은
     상세 화면 표시. SELL/CANCEL 동작은 위와 동일(SELL을 누르면 방금
     생성한 차도 다시 빈칸으로 되돌아감).
-- **차량 데이터**: 제조사/모델 10개 고정 조합(TOYOTA/COROLLA,
-  HONDA/CIVIC, FORD/FOCUS, HYUNDAI/ELANTRA, KIA/SOUL, CHEVY/MALIBU,
-  NISSAN/SENTRA, MAZDA/MAZDA3, SUBARU/IMPREZA, VW/JETTA) 중에서 선택,
-  연식 2008~2023, 연비 15~45, 주행거리 5,000~150,000마일, 사고이력
-  25% 확률 — 모두 미리 정의된 값 범위(사전 "데이터베이스")에서
+- **차량 데이터**: 제조사 10개, 각 제조사마다 모델 3개씩(예: TOYOTA →
+  COROLLA/CAMRY/RAV4, HYUNDAI → ELANTRA/SONATA/TUCSON) — 처음엔
+  제조사·모델이 1:1로 고정된 조합 10개뿐이었으나, 제조사별로 모델이
+  하나뿐이라는 피드백을 받고 제조사별 모델 목록(`cardb::Make` 구조체,
+  `name`/`models`/`modelCount`)으로 바꿈. 차량 생성 시 제조사를 먼저
+  무작위로 고르고, 그 제조사의 모델 목록 안에서만 다시 무작위로
+  골라서 "FORD인데 모델명이 SOUL" 같은 비현실적인 조합은 나오지 않게
+  함. 연식 2008~2023, 연비 15~45, 주행거리 5,000~150,000마일, 사고이력
+  25% 확률은 그대로 — 모두 미리 정의된 값 범위(사전 "데이터베이스")에서
   무작위로 뽑음.
 - **예상가격**: 별도로 저장하지 않고 연식/주행거리/사고이력으로부터
   매번 계산(`computePrice()`) — RAM을 아끼기 위한 선택. 기준가
@@ -405,7 +437,11 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 컴파일 시 RAM 1,232~1,260 bytes(약 60~61%, 전체 2,048 bytes 중) 사용 —
 75칸 데이터(칸당 6 bytes)와 폰트 테이블(글자당 7 bytes) 때문에 다른
 예제들보다 여유가 적은 편(free 792~816 bytes)이지만, 재귀나 큰 지역
-버퍼가 없어 실기기에서 정상 동작 확인됨.
+버퍼가 없어 실기기에서 정상 동작 확인됨. 제조사별 모델 3개로 늘린
+뒤에는 1,531 bytes(74%, free 517 bytes)까지 올라감 — 모델 이름 문자열과
+칸당 데이터가 1바이트(`combo` → `make`+`model`) 늘어난 만큼 커짐. 아직
+여유가 있지만(다른 예제들보다 확연히 적음), 모델을 더 추가하게 되면
+문자열을 PROGMEM으로 옮기는 것도 고려할 필요가 있음.
 
 #### 빌드/업로드
 
@@ -768,6 +804,37 @@ arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_game
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_game
 ```
 
+#### Experiment: reducing flicker during motion (`car_game_flicker_fix`, not yet verified on hardware)
+
+The user reported flicker that "looks like it's in the overall moving
+motion (falling obstacles, etc.)" - distinct from the already-known thin
+edge flicker covered above (`docs/known-issues.md`). Suspected cause:
+this panel scans its own GRAM out continuously with no sync to our
+writes, and falling obstacles were being erased (a full black fill at
+the old rect) and redrawn (a full color fill at the new rect) as two
+fully separate bus writes every tick. This driver deliberately uses a
+slower WR-strobe technique (re-resolving the pin lookup every call,
+instead of caching a pointer) to avoid corrupting this exact panel
+(`docs/known-issues.md`), which widens the gap between those two writes
+- if the panel's scan-out happens to land in that gap, the row shows
+briefly blank, which could read as flicker.
+
+**Fix tried**: since an obstacle's fall step (`fallStep()`, 3-9px) is
+always much smaller than its own height (24px), the new rect overlaps
+most of the old one. Only the sliver of the old rect the new rect won't
+cover gets erased; the overlapping region goes straight from old color
+to new color in a single write instead of passing through a blank state.
+The WR-strobe timing itself was left completely untouched (CLAUDE.md
+forbids changing that).
+
+Built as a separate sketch, `firmware/examples/car_game_flicker_fix` (a
+full copy, with `car_game` itself left untouched), to compare against the
+known-working version - same pattern as the earlier `car_game_optimized`
+experiment. It compiles cleanly, but **has not been uploaded or verified
+on real hardware yet** (no board was connected over USB at the time) -
+whether to merge it into `car_game` or discard it depends on that
+verification in a later session.
+
 ### 14. car_dealer example: used-car-lot game + this project's first text font (fully confirmed working)
 
 `firmware/examples/car_dealer` - built the same way as sand_timer/
@@ -787,11 +854,16 @@ reusing the same touch calibration). Confirmed working on real hardware:
   - Tapping an empty space **immediately generates a new random car**
     right there and shows the same detail screen. SELL/CANCEL behave the
     same way (SELL on a just-generated car puts it right back to empty).
-- **Car data**: make/model drawn from 10 fixed combos (TOYOTA/COROLLA,
-  HONDA/CIVIC, FORD/FOCUS, HYUNDAI/ELANTRA, KIA/SOUL, CHEVY/MALIBU,
-  NISSAN/SENTRA, MAZDA/MAZDA3, SUBARU/IMPREZA, VW/JETTA); year
+- **Car data**: 10 makes, each with its own list of 3 models (e.g.
+  TOYOTA -> COROLLA/CAMRY/RAV4, HYUNDAI -> ELANTRA/SONATA/TUCSON) -
+  originally a flat list of 10 fixed 1:1 make/model combos, changed
+  after feedback that every make only ever showed one model. Generating
+  a car now rolls the make first, then rolls a model from within just
+  that make's list (`cardb::Make` struct: `name`/`models`/`modelCount`),
+  so it can never produce an unrealistic pairing like a Ford Soul. Year
   2008-2023; MPG 15-45; mileage 5,000-150,000 miles; 25% chance of an
-  accident - all randomized from pre-defined ranges (the "database").
+  accident are unchanged - all randomized from pre-defined ranges (the
+  "database").
 - **Estimated price**: not stored, computed on the fly from
   year/mileage/accident (`computePrice()`) to save RAM. Starts at 20
   million won, minus 800,000 won per year of age, minus 50,000 won per
@@ -856,7 +928,12 @@ Compiles to 1,232-1,260 bytes of RAM (about 60-61% of the 2,048-byte
 budget) - less headroom than the other examples (792-816 bytes free),
 mostly from the 75-space grid data (6 bytes/space) and the font table (7
 bytes/glyph), but confirmed working on real hardware since nothing here
-recurses or uses large local buffers.
+recurses or uses large local buffers. After expanding to 3 models per
+make, this climbed to 1,531 bytes (74%, 517 bytes free) - the model name
+strings plus 1 extra byte per space (`combo` -> `make`+`model`). Still
+has headroom, but noticeably less than every other example; adding more
+models later should probably move the strings to PROGMEM instead of
+growing RAM further.
 
 #### Build/upload
 

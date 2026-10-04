@@ -483,3 +483,51 @@ as a single "app list" and added a table for it to both `README.md` and
 `CLAUDE.md`, and filled in a few places in `CLAUDE.md` that had been
 missing `car_dealer` (the portrait-orientation list, the edge-flicker
 border list). See `memory.md` item 13 for full detail.
+
+### 2026-10-04
+
+- 사용자가 자체 제작 디스플레이 드라이버(라이브러리 미사용)에 대해
+  성능/화면 깜빡임 관련 질문 — 알려진 가장자리 얇은 깜빡임과는 별개로,
+  움직이는 모션(장애물 낙하 등) 중에 전체적으로 깜빡이는 것처럼
+  보인다는 보고. 분석: 더블 버퍼링/동기화 없이 패널 GRAM에 직접 쓰는
+  구조라, "지우기"와 "그리기"를 분리된 두 번의 쓰기로 할 때 그 사이의
+  짧은 틈이 패널의 자체 스캔과 겹치면 깜빡임처럼 보일 수 있음. 이
+  드라이버는 안전을 위해 일부러 느린 WR 스트로브 방식을 쓰고 있어서
+  그 틈이 더 넓다고 판단.
+- `firmware/examples/car_game_flicker_fix`를 별도 스케치로 만들어
+  실험 — 장애물이 떨어질 때 "이전 위치 전체 지우기 + 새 위치 전체
+  그리기" 대신, 겹치지 않는 윗부분 한 줄만 지우고 나머지 겹치는 영역은
+  한 번의 쓰기로 바로 새 색을 덮어쓰도록 수정. WR 스트로브 타이밍 자체는
+  건드리지 않음. 기존 `car_game`은 그대로 유지. 컴파일은 성공했으나
+  보드가 연결되어 있지 않아 **아직 실기기 검증은 못함**.
+- `car_dealer`에서 제조사별로 모델이 1개뿐이라는 피드백을 받아, 제조사
+  10개 각각에 모델 3개씩(총 30개 조합)을 갖도록 데이터 구조를 바꿈
+  (제조사를 먼저 고르고 그 제조사의 모델 목록 안에서만 다시 고르는
+  방식). RAM 사용량이 61%→74%로 올라갔지만(517 bytes 여유) 아직 예산
+  안쪽. 보드 연결이 안 되어 있어 업로드는 대기 중.
+- 자세한 내용은 `memory.md` 13(car_game 실험)/14(car_dealer)번 항목
+  참고.
+
+The user asked whether the custom (library-free) display driver causes
+a performance problem, since the screen flickers often - separate from
+the already-known thin edge-flicker. Diagnosis: this is a direct-write-
+to-GRAM architecture with no double buffering or sync to the panel's own
+scan-out, so splitting an "erase" and a "redraw" into two separate bus
+writes leaves a gap where the panel could scan a blank intermediate
+state - and this driver's deliberately slower WR-strobe timing (chosen
+for stability, not speed) widens that gap.
+
+Built `firmware/examples/car_game_flicker_fix` as a separate sketch to
+test a fix: for falling obstacles, only erase the sliver of the old rect
+not covered by the new one, instead of a full erase-then-redraw, so the
+overlapping area never passes through a blank state. The WR-strobe
+timing itself was left untouched. `car_game` itself is unmodified. It
+compiles, but no board was connected to verify on real hardware yet.
+
+Also reworked `car_dealer`'s car data after feedback that each make only
+ever showed one model: now 10 makes each have their own list of 3
+models (30 combinations total), picking the make first and then a model
+from within that make's list only. RAM usage rose from 61% to 74% (517
+bytes free) but is still within budget. Upload is pending a board
+connection. See `memory.md` items 13 (car_game experiment) and 14
+(car_dealer) for full detail.
