@@ -36,6 +36,30 @@
 // cached pointer) is a deliberate, hardware-necessary tradeoff, not
 // something to "optimize" away - doing so previously caused garbled
 // writes on this exact panel.
+//
+// Flicker during continuous motion (falling obstacles) was reported
+// separately from the button-stall issue above. Suspected mechanism:
+// the panel scans its own GRAM out to the glass continuously, with no
+// sync to our writes. gameTick() used to erase an obstacle's whole old
+// rect (a full black fill) and then draw its whole new rect (a full
+// color fill) as two separate bus writes; if the panel's scan-out
+// happens to land in the gap between them, that row shows briefly
+// blank. Because this driver deliberately uses a slower, per-call pin
+// lookup for the WR strobe (see docs/known-issues.md - a faster
+// cached-pointer version corrupts this panel's bulk writes), that gap
+// is wider than it would be with a typical library driver, making the
+// blank flash more likely to be caught mid-scan and seen as flicker.
+//
+// Fix: since an obstacle's fall step is always much smaller than its
+// own height, its new rect overlaps most of the old one. Only the
+// sliver of the old rect that the new rect won't cover is erased; the
+// overlapping area goes straight from old color to new color in one
+// write, with no blank step in between for that region. This shrinks
+// both the total bus time per tick and the "vulnerable" blank window,
+// without changing the WR-strobe timing CLAUDE.md says never to touch.
+// Verified fixed on real hardware (built and tested first as a
+// separate comparison sketch, car_game_flicker_fix, then merged in here
+// once confirmed - same pattern as the earlier car_game_optimized pass).
 
 #include "display.h"
 #include <TouchScreen.h>
@@ -488,10 +512,17 @@ void trySpawnObstacle() {
 void gameTick() {
   for (uint8_t i = 0; i < kMaxObstacles; i++) {
     if (!obstacles[i].active) continue;
-    eraseObstacle(i);
-    obstacles[i].y += fallStep();
 
-    if (obstacles[i].lane == carLane && overlaps(obstacles[i].y, kObsH, carY, kCarH)) {
+    int16_t oldY = obstacles[i].y;
+    int16_t step = fallStep();
+    int16_t newY = oldY + step;
+
+    // Collision/removal checks look ahead at newY without having erased
+    // anything yet - whichever branch fires below is responsible for
+    // cleaning up the rect still drawn at oldY, since nothing new gets
+    // drawn there in those cases.
+    if (obstacles[i].lane == carLane && overlaps(newY, kObsH, carY, kCarH)) {
+      eraseObstacle(i); // still at oldY
       if (obstacles[i].type == OBS_YELLOW) {
         obstacles[i].active = false;
         applyYellowPickup();
@@ -505,7 +536,8 @@ void gameTick() {
       triggerGameOver();
       return;
     }
-    if (obstacles[i].y >= gameAreaBottom) {
+    if (newY >= gameAreaBottom) {
+      eraseObstacle(i); // still at oldY
       obstacles[i].active = false;
       score++;
       if (score % kMilestoneStep == 0) {
@@ -514,6 +546,21 @@ void gameTick() {
       }
       continue;
     }
+
+    // Normal fall: fallStep() is always well under kObsH, so the new
+    // rect overlaps most of the old one. Instead of blanking the whole
+    // old rect and then refilling the whole new one (two full-size bus
+    // writes, with a visible all-black gap between them on this panel's
+    // slower-but-safe write path - see docs/known-issues.md), only the
+    // sliver of the old rect the new one won't cover gets erased. The
+    // overlapping region goes straight from old color to new color in
+    // the single write below, instead of flashing black first.
+    if (step < kObsH) {
+      displayFillRect(laneX(obstacles[i].lane), oldY, spriteW, step, TFT_BLACK);
+    } else {
+      eraseObstacle(i); // defensive fallback if fallStep() is ever retuned to kObsH+
+    }
+    obstacles[i].y = newY;
     drawObstacle(i);
   }
 

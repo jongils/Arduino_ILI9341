@@ -556,3 +556,22 @@ arrays and structs stay in ordinary RAM to keep the change minimal -
 only the actual characters moved to flash. Result: RAM dropped from
 1,531 bytes (74%) to 993 bytes (48%), a 538-byte saving. Upload is
 pending a board connection. See `memory.md` item 14 for full detail.
+
+### 2026-10-16
+
+- 보드가 다시 연결되어, 지난번 컴파일까지만 해뒀던 것들을 업로드/검증.
+- `firmware/examples/car_game_flicker_fix`(움직임 중 깜빡임 개선 실험)를
+  실기기에 업로드해서 테스트한 결과 "잘 작동한다"고 확인됨 →
+  `car_game.ino`에 그대로 병합하고, "실험적, 미검증"이라고 적어뒀던
+  헤더 주석을 "실기기에서 검증됨"으로 수정, 임시 비교용 스케치는 삭제.
+- `car_game`(메인 버전)도 재업로드해서 동작 확인.
+- 자세한 내용은 `memory.md` 13번 항목 참고.
+
+With a board connected again, uploaded and verified what had only been
+compiled last time. `firmware/examples/car_game_flicker_fix` (the
+motion-flicker experiment) was flashed and tested on real hardware and
+confirmed to work well, so its contents were merged into `car_game.ino`
+(the "experimental, not yet verified" header comment updated to reflect
+the now-confirmed fix) and the temporary comparison sketch deleted.
+`car_game` (the main version) was also re-uploaded and confirmed working.
+See `memory.md` item 13 for full detail.

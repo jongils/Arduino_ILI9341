@@ -324,7 +324,7 @@ arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_game
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_game
 ```
 
-#### 실험: 움직임 중 깜빡임 줄이기 (`car_game_flicker_fix`, 아직 실기기 미검증)
+#### 움직임 중 깜빡임 줄이기 (실기기 검증 완료, `car_game`에 병합됨)
 
 사용자가 "전체적으로 움직이는 모션(장애물 낙하 등)에서 깜빡임처럼
 보인다"고 보고 — 기존에 알려진 화면 가장자리 얇은 깜빡임(위 항목들,
@@ -347,10 +347,11 @@ GRAM을 동기화 없이 계속 스캔해서 보여주는데, 장애물이 한 �
 
 기존 `car_game`과 비교 검증하기 위해 별도 스케치
 `firmware/examples/car_game_flicker_fix`로 복사해서 수정 — 기존
-`car_game`은 전혀 손대지 않음(이전 `car_game_optimized` 실험과 같은
-패턴). 컴파일은 성공했으나, **이 시점까지 실제 하드웨어에서 업로드/
-검증은 못함**(보드가 USB로 연결되어 있지 않아서) — 이후 세션에서
-검증 결과에 따라 `car_game`에 병합하거나 폐기할 것.
+`car_game`은 손대지 않음(이전 `car_game_optimized` 실험과 같은 패턴).
+다음 세션에서 보드가 연결된 상태로 업로드/실기기 테스트를 진행한 결과
+"잘 작동한다(works well)"고 확인됨 → `car_game_flicker_fix`의 내용을
+`car_game.ino`로 그대로 옮기고 임시 비교용 스케치는 삭제, "실험적"이라고
+적어뒀던 헤더 주석도 "실기기에서 검증됨"으로 정리.
 
 ### 14. car_dealer 예제: 중고차 매장 게임 + 이 프로젝트 최초의 텍스트 폰트 (완전히 동작 확인됨)
 
@@ -824,7 +825,7 @@ arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_game
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_game
 ```
 
-#### Experiment: reducing flicker during motion (`car_game_flicker_fix`, not yet verified on hardware)
+#### Reducing flicker during motion (verified on hardware, merged into `car_game`)
 
 The user reported flicker that "looks like it's in the overall moving
 motion (falling obstacles, etc.)" - distinct from the already-known thin
@@ -850,10 +851,11 @@ forbids changing that).
 Built as a separate sketch, `firmware/examples/car_game_flicker_fix` (a
 full copy, with `car_game` itself left untouched), to compare against the
 known-working version - same pattern as the earlier `car_game_optimized`
-experiment. It compiles cleanly, but **has not been uploaded or verified
-on real hardware yet** (no board was connected over USB at the time) -
-whether to merge it into `car_game` or discard it depends on that
-verification in a later session.
+experiment. In a later session, with a board connected, it was flashed
+and tested on real hardware and confirmed to work well. Its contents
+were then copied into `car_game.ino` (the "experimental, not yet
+verified" header comment updated to reflect the now-confirmed fix) and
+the temporary comparison sketch deleted.
 
 ### 14. car_dealer example: used-car-lot game + this project's first text font (fully confirmed working)
 
