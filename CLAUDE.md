@@ -11,18 +11,20 @@ English below it); keep both in sync when editing it.
 
 ## App list
 
-Four standalone, portrait-orientation apps live under `firmware/examples/`, each its
-own sketch with its own `display.h`/`.cpp` copy (see below for why they don't share
-one):
+Five standalone apps live under `firmware/examples/`, each its own sketch with its
+own `display.h`/`.cpp` copy (see below for why they don't share one). Four are
+portrait; Paint is landscape and uses the swapped touch-axis calibration documented
+below, not the others' portrait one:
 
-| App | Path | What it does |
-|---|---|---|
-| Sand Timer | `firmware/examples/sand_timer` | Hourglass countdown timer, 1/5/10/30/60 min presets |
-| Calculator | `firmware/examples/calculator` | 4-function calculator with a continuously-updated expression readout |
-| Car Game | `firmware/examples/car_game` | 5-lane car-dodging game, fireworks celebration every 100 points up to 1000 |
-| Car Dealer | `firmware/examples/car_dealer` | Used-car-lot game over a 5x15 grid; first app with real text (hand-authored 5x7 font) |
+| App | Path | Orientation | What it does |
+|---|---|---|---|
+| Sand Timer | `firmware/examples/sand_timer` | Portrait | Hourglass countdown timer, 1/5/10/30/60 min presets |
+| Calculator | `firmware/examples/calculator` | Portrait | 4-function calculator with a continuously-updated expression readout |
+| Car Game | `firmware/examples/car_game` | Portrait | 5-lane car-dodging game, fireworks celebration every 100 points up to 1000 |
+| Car Dealer | `firmware/examples/car_dealer` | Portrait | Used-car-lot game over a 5x15 grid; first app with real text (hand-authored 5x7 font) |
+| Paint | `firmware/examples/paint_touch_demo` | Landscape | Touch finger-painting: a vertical color palette down the left edge, draw/erase on the canvas |
 
-(`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/`paint_touch_demo`/
+(`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit` are landscape-orientation bring-up sketches, not part of
 this app list.)
 

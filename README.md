@@ -13,19 +13,21 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 
 ### 앱 목록
 
-세로 방향(portrait)으로 동작하는 독립 앱 4종입니다(모두 같은 보드·방향·
-터치 보정값을 공유하는 별도 스케치, `firmware/examples/` 아래):
+`firmware/examples/` 아래의 독립 앱 5종입니다(각자 별도 스케치, 자체
+`display.h`/`.cpp` 포함). 4개는 세로 방향으로 보정값을 공유하고,
+페인트는 가로 방향으로 축이 뒤바뀐 별도의 터치 보정값을 씁니다:
 
-| 앱 | 경로 | 설명 |
-|---|---|---|
-| 모래시계 (Sand Timer) | `firmware/examples/sand_timer` | 1/5/10/30/60분 선택형 모래시계 카운트다운 타이머 |
-| 계산기 (Calculator) | `firmware/examples/calculator` | 입력한 식을 그대로 이어서 보여주는 4칙연산 계산기 |
-| 자동차 게임 (Car Game) | `firmware/examples/car_game` | 5차선 자동차 회피 게임, 100점마다 폭죽 축하하며 1000점까지 진행 |
-| 중고차 매장 (Car Dealer) | `firmware/examples/car_dealer` | 5×15 그리드의 중고차 매장 게임, 이 프로젝트 최초로 직접 만든 영문 텍스트 폰트 사용 |
+| 앱 | 경로 | 방향 | 설명 |
+|---|---|---|---|
+| 모래시계 (Sand Timer) | `firmware/examples/sand_timer` | 세로 | 1/5/10/30/60분 선택형 모래시계 카운트다운 타이머 |
+| 계산기 (Calculator) | `firmware/examples/calculator` | 세로 | 입력한 식을 그대로 이어서 보여주는 4칙연산 계산기 |
+| 자동차 게임 (Car Game) | `firmware/examples/car_game` | 세로 | 5차선 자동차 회피 게임, 100점마다 폭죽 축하하며 1000점까지 진행 |
+| 중고차 매장 (Car Dealer) | `firmware/examples/car_dealer` | 세로 | 5×15 그리드의 중고차 매장 게임, 이 프로젝트 최초로 직접 만든 영문 텍스트 폰트 사용 |
+| 페인트 (Paint) | `firmware/examples/paint_touch_demo` | 가로 | 터치로 그림 그리기 — 좌측 세로 팔레트, 캔버스에 그리기/지우기 |
 
 (`firmware/ili9341_shield`와 `firmware/examples/hello_world_test`/
-`paint_touch_demo`/`tftpaint_shield_adafruit`는 가로 방향 브링업용
-참고 스케치로, 위 앱 목록에는 포함하지 않습니다.)
+`tftpaint_shield_adafruit`는 가로 방향 브링업용 참고 스케치로, 위 앱
+목록에는 포함하지 않습니다.)
 
 ### 상태
 
@@ -139,19 +141,21 @@ touch input (see **Status** below).
 
 ### App list
 
-Four standalone, portrait-orientation apps (separate sketches under
-`firmware/examples/`, sharing the same board/orientation/touch calibration):
+Five standalone apps (separate sketches under `firmware/examples/`, each with its
+own `display.h`/`.cpp`). Four share a portrait board/touch calibration; Paint is
+landscape and uses its own swapped-axis calibration instead:
 
-| App | Path | What it does |
-|---|---|---|
-| Sand Timer | `firmware/examples/sand_timer` | Hourglass countdown timer with 1/5/10/30/60 minute presets |
-| Calculator | `firmware/examples/calculator` | 4-function calculator with a continuously-updated expression readout |
-| Car Game | `firmware/examples/car_game` | 5-lane car-dodging game, a fireworks celebration every 100 points up to 1000 |
-| Car Dealer | `firmware/examples/car_dealer` | Used-car-lot game over a 5x15 grid - the first app with real text, via a hand-authored 5x7 font |
+| App | Path | Orientation | What it does |
+|---|---|---|---|
+| Sand Timer | `firmware/examples/sand_timer` | Portrait | Hourglass countdown timer with 1/5/10/30/60 minute presets |
+| Calculator | `firmware/examples/calculator` | Portrait | 4-function calculator with a continuously-updated expression readout |
+| Car Game | `firmware/examples/car_game` | Portrait | 5-lane car-dodging game, a fireworks celebration every 100 points up to 1000 |
+| Car Dealer | `firmware/examples/car_dealer` | Portrait | Used-car-lot game over a 5x15 grid - the first app with real text, via a hand-authored 5x7 font |
+| Paint | `firmware/examples/paint_touch_demo` | Landscape | Touch finger-painting - a vertical color palette down the left edge, draw/erase on the canvas |
 
 (`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/
-`paint_touch_demo`/`tftpaint_shield_adafruit` are landscape-orientation
-bring-up reference sketches, not part of this app list.)
+`tftpaint_shield_adafruit` are landscape-orientation bring-up reference
+sketches, not part of this app list.)
 
 ### Status
 
@@ -575,3 +579,16 @@ confirmed to work well, so its contents were merged into `car_game.ino`
 the now-confirmed fix) and the temporary comparison sketch deleted.
 `car_game` (the main version) was also re-uploaded and confirmed working.
 See `memory.md` item 13 for full detail.
+
+### 2026-11-07
+
+- `sand_timer`를 재업로드해서 동작 확인.
+- `paint_touch_demo`를 다시 컴파일/검토하고 위 "앱 목록"에 5번째 앱으로
+  추가. 세로 방향인 다른 4개 앱과 달리 **가로 방향**(320x240)이고,
+  축이 뒤바뀐 별도의 터치 보정값을 쓴다는 점을 표에 명시함.
+
+Re-uploaded `sand_timer` and confirmed it works. Recompiled/reviewed
+`paint_touch_demo` and added it to the app list above as a 5th app -
+noted explicitly that, unlike the other four, it's **landscape**
+(320x240) and uses its own swapped-axis touch calibration rather than
+the shared portrait one.
