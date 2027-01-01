@@ -1,4 +1,5 @@
-// Two-player Gomoku (five in a row) on a 15x15 board.
+// Gomoku (five in a row) on a 15x15 board, one player against the board
+// (ai.h) or two players.
 // Portrait orientation, same touch calibration as the other portrait apps.
 //
 // Tapping an empty point only moves the red cursor; the stone is placed by
@@ -8,6 +9,7 @@
 // Rules: black moves first, five or more in a row wins. No renju
 // forbidden-move restrictions.
 
+#include "ai.h"
 #include "display.h"
 #include <TouchScreen.h>
 #include <avr/pgmspace.h>
@@ -46,9 +48,18 @@ uint8_t moveCount = 0;
 int16_t cursor = -1;       // selected but not yet placed
 uint8_t winner = EMPTY;
 bool confirmNew = false;   // NEW needs a second tap
+bool vsCpu = false;
+uint8_t human = BLACK;     // the player's color when vsCpu
+
+enum Screen : uint8_t { SCREEN_MODE, SCREEN_COLOR, SCREEN_GAME };
+Screen screen = SCREEN_MODE;
+
+// Menu buttons, stacked vertically.
+constexpr int16_t kMenuX = 30, kMenuW = 180, kMenuH = 56;
+constexpr int16_t kMenuY0 = 100, kMenuStep = 72;
 
 // ---- 5x7 font, only the letters this sketch prints. ----
-const char kLetters[] PROGMEM = "ABCDEHIKLNORSTUW?";
+const char kLetters[] PROGMEM = "ABCDEHIKLNORSTUW?GMPY12";
 const uint8_t kGlyphs[][7] PROGMEM = {
     {0b01110, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001},  // A
     {0b11110, 0b10001, 0b10001, 0b11110, 0b10001, 0b10001, 0b11110},  // B
@@ -67,6 +78,12 @@ const uint8_t kGlyphs[][7] PROGMEM = {
     {0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110},  // U
     {0b10001, 0b10001, 0b10001, 0b10101, 0b10101, 0b11011, 0b10001},  // W
     {0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b00000, 0b00100},  // ?
+    {0b01111, 0b10000, 0b10000, 0b10111, 0b10001, 0b10001, 0b01111},  // G
+    {0b10001, 0b11011, 0b10101, 0b10001, 0b10001, 0b10001, 0b10001},  // M
+    {0b11110, 0b10001, 0b10001, 0b11110, 0b10000, 0b10000, 0b10000},  // P
+    {0b10001, 0b10001, 0b01010, 0b00100, 0b00100, 0b00100, 0b00100},  // Y
+    {0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110},  // 1
+    {0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b01000, 0b11111},  // 2
 };
 
 void drawText(int16_t x, int16_t y, const char *s, uint8_t scale, uint16_t color) {
@@ -133,8 +150,10 @@ void drawStatus() {
   displayFillRect(kBorder, kBorder, displayWidth() - 2 * kBorder, 34, TFT_BLACK);
   uint8_t who = winner ? winner : turn();
   const char *msg;
-  if (winner) msg = (winner == BLACK) ? "BLACK WINS" : "WHITE WINS";
+  if (winner && vsCpu) msg = (winner == human) ? "YOU WIN" : "CPU WINS";
+  else if (winner) msg = (winner == BLACK) ? "BLACK WINS" : "WHITE WINS";
   else if (moveCount == kN * kN) msg = "DRAW";
+  else if (vsCpu) msg = (who == human) ? "YOUR TURN" : "THINKING";
   else msg = (who == BLACK) ? "BLACK TURN" : "WHITE TURN";
 
   if (winner || moveCount < kN * kN) {
@@ -156,7 +175,35 @@ void drawNewButton() {
   drawButton(2, confirmNew ? "SURE?" : "NEW", confirmNew ? TFT_RED : TFT_WHITE);
 }
 
+void drawMenuButton(uint8_t i, const char *label) {
+  int16_t y = kMenuY0 + i * kMenuStep;
+  displayDrawRect(kMenuX, y, kMenuW, kMenuH, TFT_WHITE);
+  displayDrawRect(kMenuX + 1, y + 1, kMenuW - 2, kMenuH - 2, TFT_WHITE);
+  drawText((displayWidth() - textWidth(label, 2)) / 2, y + 21, label, 2, TFT_WHITE);
+}
+
+void showMenu(Screen next) {
+  screen = next;
+  confirmNew = false;
+  displayFillRect(0, 0, displayWidth(), displayHeight(), TFT_BLACK);
+  displayFillRect(0, 0, displayWidth(), kBorder, TFT_WHITE);
+  displayFillRect(0, displayHeight() - kBorder, displayWidth(), kBorder, TFT_WHITE);
+  displayFillRect(0, 0, kBorder, displayHeight(), TFT_WHITE);
+  displayFillRect(displayWidth() - kBorder, 0, kBorder, displayHeight(), TFT_WHITE);
+
+  drawText((displayWidth() - textWidth("GOMOKU", 4)) / 2, 40, "GOMOKU", 4, TFT_YELLOW);
+  if (next == SCREEN_MODE) {
+    drawMenuButton(0, "1 PLAYER");
+    drawMenuButton(1, "2 PLAYERS");
+  } else {
+    drawMenuButton(0, "BLACK");  // moves first
+    drawMenuButton(1, "WHITE");
+    drawMenuButton(2, "BACK");
+  }
+}
+
 void newGame() {
+  screen = SCREEN_GAME;
   memset(board, EMPTY, sizeof(board));
   moveCount = 0;
   cursor = -1;
@@ -197,9 +244,8 @@ bool isWin(int16_t idx) {
   return false;
 }
 
-void placeStone() {
-  if (cursor < 0 || winner) return;
-  int16_t idx = cursor;
+// Puts the next stone in play order at idx.
+void putStone(int16_t idx) {
   int16_t prev = moveCount ? history[moveCount - 1] : -1;
   cursor = -1;
   board[idx] = turn();
@@ -210,6 +256,26 @@ void placeStone() {
   drawStatus();
 }
 
+void cpuTurn() {
+  if (!vsCpu || winner || moveCount == kN * kN || turn() == human) return;
+  unsigned long start = millis();
+  int16_t idx = aiChooseMove(board, turn());
+  // The search is quick; pause so the reply is visible as a separate move.
+  while (millis() - start < 500) {}
+  putStone(idx);
+}
+
+void placeStone() {
+  if (cursor < 0 || winner) return;
+  putStone(cursor);
+  cpuTurn();
+}
+
+void startGame() {
+  newGame();
+  cpuTurn();  // black is the board's when the player picked white
+}
+
 void moveCursor(int16_t idx) {
   int16_t old = cursor;
   cursor = idx;
@@ -217,23 +283,63 @@ void moveCursor(int16_t idx) {
   if (idx >= 0) drawPoint(idx);
 }
 
-void undo() {
-  moveCursor(-1);
-  if (!moveCount) return;
+void takeBack() {
   int16_t idx = history[--moveCount];
   board[idx] = EMPTY;
   winner = EMPTY;
   drawPoint(idx);
   if (moveCount) drawPoint(history[moveCount - 1]);
+}
+
+void undo() {
+  moveCursor(-1);
+  // Against the board, take back the player's last move and any reply to
+  // it; the board's opening stone alone cannot be undone.
+  uint8_t needed = (vsCpu && human == WHITE) ? 2 : 1;
+  if (moveCount < needed) return;
+  takeBack();
+  while (vsCpu && turn() != human) takeBack();
   drawStatus();
 }
 
+// Returns the menu button under the touch, or -1.
+int8_t menuButtonAt(int16_t x, int16_t y) {
+  if (x < kMenuX || x >= kMenuX + kMenuW || y < kMenuY0) return -1;
+  int16_t i = (y - kMenuY0) / kMenuStep;
+  if (i > 2 || (y - kMenuY0) % kMenuStep >= kMenuH) return -1;
+  return i;
+}
+
 void handleTap(int16_t x, int16_t y) {
+  if (screen == SCREEN_MODE) {
+    int8_t i = menuButtonAt(x, y);
+    if (i == 0) {
+      vsCpu = true;
+      showMenu(SCREEN_COLOR);
+    } else if (i == 1) {
+      vsCpu = false;
+      startGame();
+    }
+    return;
+  }
+  if (screen == SCREEN_COLOR) {
+    int8_t i = menuButtonAt(x, y);
+    if (i == 0 || i == 1) {
+      human = (i == 0) ? BLACK : WHITE;
+      // The moment of this tap seeds the board's tie-breaking.
+      srand(micros());
+      startGame();
+    } else if (i == 2) {
+      showMenu(SCREEN_MODE);
+    }
+    return;
+  }
+
   if (y >= kButtonTop) {
     uint8_t button = constrain(x / kButtonW, 0, 2);
     if (button == 2) {
       if (confirmNew || winner || !moveCount) {
-        newGame();
+        showMenu(SCREEN_MODE);
       } else {
         confirmNew = true;
         drawNewButton();
@@ -278,7 +384,7 @@ bool readTouch(int16_t *x, int16_t *y) {
 
 void setup() {
   displayInit();
-  newGame();
+  showMenu(SCREEN_MODE);
 }
 
 void loop() {

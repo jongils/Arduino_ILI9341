@@ -23,7 +23,7 @@ below, not the others' portrait one:
 | Car Game | `firmware/examples/car_game` | Portrait | 5-lane car-dodging game, fireworks celebration every 100 points up to 1000 |
 | Car Dealer | `firmware/examples/car_dealer` | Portrait | Used-car-lot game over a 5x15 grid; first app with real text (hand-authored 5x7 font) |
 | Paint | `firmware/examples/paint_touch_demo` | Landscape | Touch finger-painting: a vertical color palette down the left edge, draw/erase on the canvas |
-| Gomoku | `firmware/examples/gomoku` | Portrait | Two-player five-in-a-row on 15x15: tap to select, OK (or tap again) to place, undo/new game |
+| Gomoku | `firmware/examples/gomoku` | Portrait | Five-in-a-row on 15x15, against a pattern-scoring CPU (`ai.cpp`) or two players: tap to select, OK (or tap again) to place, undo/new game |
 
 (`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit` are landscape-orientation bring-up sketches, not part of

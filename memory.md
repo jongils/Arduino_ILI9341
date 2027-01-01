@@ -480,6 +480,16 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - 터치는 20ms 안정화 후 재측정하고, 한 번 누를 때 한 동작만 처리.
 - 플래시 22%, SRAM 27%.
 
+### 16. gomoku 1인용 모드: 패턴 점수 방식 AI (완전히 동작 확인됨)
+
+- 시작 화면에서 1인/2인 선택, 1인은 흑(선공)/백 선택. NEW는 메뉴로 복귀.
+- `ai.cpp`: 빈칸마다 공격·수비 패턴 점수를 매겨 최고점에 착수(탐색 없음).
+  Arduino에 의존하지 않아 PC에서도 시험 가능.
+- 1인용 UNDO는 내 수와 컴퓨터의 응수를 함께 무름.
+- PC 시험: 승리 우선, 4/열린 3/띄운 3/가장자리 4 막기 통과. AI끼리 200판은
+  흑이 전부 승리.
+- 플래시 28%, SRAM 31%.
+
 ---
 
 ## English
@@ -1001,3 +1011,14 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - UNDO, a two-tap NEW, five or more wins (no renju forbidden moves).
 - Touch is re-read after 20ms to settle; one action per press.
 - Flash 22%, SRAM 27%.
+
+### 16. gomoku one-player mode: pattern-scoring AI (fully confirmed working)
+
+- Start menu picks one or two players; one player picks black (first) or white.
+  NEW returns to the menu.
+- `ai.cpp`: scores attack and defense patterns for every empty cell and plays
+  the best (no search). No Arduino dependency, so it can be tested on a PC.
+- One-player UNDO takes back your move and the CPU's reply.
+- PC checks passed: win first; block four, open three, gapped three, edge four.
+  In 200 AI-vs-AI games black won every one.
+- Flash 28%, SRAM 31%.
