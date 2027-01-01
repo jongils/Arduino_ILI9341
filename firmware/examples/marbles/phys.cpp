@@ -6,7 +6,6 @@ float shooterMass = 1.0f;
 
 namespace {
 constexpr float kBounce = 0.92f;  // between marbles
-constexpr float kWall = 0.6f;     // off the edge of the field
 
 void collide(Marble &a, float ma, Marble &b, float mb) {
   float dx = b.x - a.x, dy = b.y - a.y;
@@ -86,13 +85,16 @@ bool stepMarbles(uint8_t *captured) {
   for (uint8_t i = 0; i <= kTargets; i++) {
     Marble &m = marbles[i];
     if (!m.present) continue;
-    if (m.x < kFieldLeft + kR) { m.x = kFieldLeft + kR; m.vx = fabs(m.vx) * kWall; }
-    if (m.x > kFieldRight - kR) { m.x = kFieldRight - kR; m.vx = -fabs(m.vx) * kWall; }
-    if (m.y < kFieldTop + kR) { m.y = kFieldTop + kR; m.vy = fabs(m.vy) * kWall; }
-    if (m.y > kFieldBottom - kR) { m.y = kFieldBottom - kR; m.vy = -fabs(m.vy) * kWall; }
+    // No walls: a marble reaching the edge of the field rolls away.
+    bool offField = m.x < kFieldLeft + kR || m.x > kFieldRight - kR ||
+                    m.y < kFieldTop + kR || m.y > kFieldBottom - kR;
     if (i != kShooter && !insideRing(m)) {
       m.present = false;
       (*captured)++;
+      continue;
+    }
+    if (offField) {  // only the shooter gets this far
+      m.present = false;
       continue;
     }
     if (m.vx != 0 || m.vy != 0) moving = true;
