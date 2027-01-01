@@ -485,6 +485,7 @@ void shuffle(uint8_t *a, uint8_t n) {
 
 // ---- Buy: remember the shopping list, then pick it in order ----
 constexpr int16_t kCellW = 76, kCellH = 58, kShelfX = 6, kShelfY = 120;
+constexpr int16_t kHintX = 70, kHintY = 3, kHintW = 100, kHintH = 25;
 
 void buyStep() {
   uint8_t list[4];
@@ -499,6 +500,8 @@ void buyStep() {
   }
   delay(3500);
   displayFillRect(10, 60, 220, 160, kBg);
+  displayFillRect(kHintX, kHintY, kHintW, kHintH, TFT_BLUE);
+  drawText(kHintX + 27, kHintY + 6, "HINT", 2, TFT_WHITE);
 
   for (uint8_t a = 0; a < 4; a++) displayDrawRect(16 + 54 * a, 64, 46, 50, kBrown);
   for (uint8_t a = 0; a < 4; a++) {
@@ -520,15 +523,22 @@ void buyStep() {
     }
     displayDrawRect(17 + 54 * a, 65, 44, 48, TFT_RED);  // the one being picked
 
-    bool good = false;
+    // HINT shows what to buy and restarts the clock; it costs no points.
+    bool good = false, hinted = false;
     unsigned long start = millis();
     while (millis() - start < 3500) {
       drawTimer(start, 3500);
       int16_t x, y;
-      if (tapped(x, y) && x >= kShelfX && x < kShelfX + 3 * kCellW && y >= kShelfY &&
-          y < kShelfY + 3 * kCellH) {
-        good = shelf[(y - kShelfY) / kCellH * 3 + (x - kShelfX) / kCellW] == wanted;
-        break;
+      if (tapped(x, y)) {
+        if (!hinted && y < kHintY + kHintH + 8 && x >= kHintX && x < kHintX + kHintW) {
+          hinted = true;
+          drawItem(wanted, 39 + 54 * a, 89);
+          start = millis();
+        } else if (x >= kShelfX && x < kShelfX + 3 * kCellW && y >= kShelfY &&
+                   y < kShelfY + 3 * kCellH) {
+          good = shelf[(y - kShelfY) / kCellH * 3 + (x - kShelfX) / kCellW] == wanted;
+          break;
+        }
       }
       delay(15);
     }
@@ -689,6 +699,7 @@ void pourStep() {
 
 // ---- Chop ----
 constexpr int16_t kFoodY = 165, kCutReach = 11;
+constexpr int16_t kLineHalf = 4;  // the dashed line is 9 pixels wide
 
 // Height of the food being chopped at screen column x.
 int16_t foodHeight(int16_t x) {
@@ -721,7 +732,7 @@ void chopStep() {
   shuffle(slots, 4);
   for (uint8_t a = 0; a < 4; a++) {
     cutX = 60 + slots[a] * 42;
-    for (int16_t y = 118; y < 216; y += 12) displayFillRect(cutX - 1, y, 3, 7, TFT_BLACK);
+    for (int16_t y = 118; y < 216; y += 12) displayFillRect(cutX - kLineHalf, y, 2 * kLineHalf + 1, 7, TFT_BLACK);
 
     bool good = false;
     unsigned long start = millis();
@@ -735,9 +746,12 @@ void chopStep() {
       delay(15);
     }
     // The dashed line becomes a cut, or disappears.
-    for (int16_t y = 118; y < 216; y += 12) displayFillRect(cutX - 1, y, 3, 7, kBoard);
-    int16_t h = foodHeight(cutX);
-    displayFillRect(cutX - 2, kFoodY - h / 2, 5, h, good ? kBoard : color);
+    for (int16_t x = cutX - kLineHalf; x <= cutX + kLineHalf; x++) {
+      displayFillRect(x, 118, 1, 104, kBoard);  // past the last dash
+      if (good && abs(x - cutX) <= 2) continue;  // leave the slit open
+      int16_t h = foodHeight(x);
+      displayFillRect(x, kFoodY - h / 2, 1, h, color);
+    }
     judge(good);
   }
 }
