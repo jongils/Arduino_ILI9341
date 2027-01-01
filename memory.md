@@ -471,6 +471,15 @@ arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_dealer
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_dealer
 ```
 
+### 15. gomoku 예제: 2인 대전 오목 (완전히 동작 확인됨)
+
+- `firmware/examples/gomoku`, 세로 방향, 15×15 판(교차점 간격 15px).
+- 간격이 좁아 저항막 터치로는 한 번에 착수하기 어려우므로, 첫 터치는
+  커서만 옮기고 OK 또는 같은 자리 재터치로 착수.
+- UNDO, 두 번 눌러야 초기화되는 NEW, 5개 이상이면 승리(렌주 금수 없음).
+- 터치는 20ms 안정화 후 재측정하고, 한 번 누를 때 한 동작만 처리.
+- 플래시 22%, SRAM 27%.
+
 ---
 
 ## English
@@ -983,3 +992,12 @@ Headroom is now back in line with the other examples.
 arduino-cli compile --fqbn arduino:avr:uno firmware/examples/car_dealer
 arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_dealer
 ```
+
+### 15. gomoku example: two-player five-in-a-row (fully confirmed working)
+
+- `firmware/examples/gomoku`, portrait, 15x15 board (15px between points).
+- Points are too close for single-tap placement on a resistive panel, so the
+  first tap only moves a cursor; OK or tapping the same point places.
+- UNDO, a two-tap NEW, five or more wins (no renju forbidden moves).
+- Touch is re-read after 20ms to settle; one action per press.
+- Flash 22%, SRAM 27%.
