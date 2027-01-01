@@ -526,6 +526,13 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - 이후 추가: 5단계(가구 장애물, 4단계부터 고양이), 배터리 45초, 방전 시 단계
   재시작, 가구 색별 충돌 감점. 업로드까지만 확인.
 
+### 20. cooking 예제: Yummy Chef
+
+- `firmware/examples/cooking`, 세로 방향. 재료 고르기, 썰기, 달걀 깨기, 볶기,
+  부치기 5단계 × 4번, 한 번에 5점.
+- PC에서 화면·터치를 흉내 내 확인: 모두 맞히면 100점, 안 하거나 틀리면 0점
+  (각 300판). 실기기는 업로드까지만 확인.
+
 ---
 
 ## English
@@ -1097,3 +1104,11 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - Added later: five levels (furniture, a cat from level 4), 45-second battery,
   level restart when it runs out, bump cost by furniture color. Only checked up
   to a successful upload.
+
+### 20. cooking example: Yummy Chef
+
+- `firmware/examples/cooking`, portrait. Shop, chop, crack, stir, fry: five
+  steps of four actions, 5 points each.
+- Simulated on PC with stubbed screen and touch: 100 when every action is
+  right, 0 when idle or wrong (300 runs each). On the board, only checked up to
+  a successful upload.
