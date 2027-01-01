@@ -4,6 +4,11 @@
 namespace {
 constexpr int8_t kN = 15;
 
+// Difficulty: lower numbers make a weaker opponent.
+constexpr uint8_t kCarelessOneIn = 4;  // 1 turn in N ignores your threats
+
+constexpr long kFive = 1000000L;
+
 enum Shape : uint8_t { NONE, OPEN2, THREE, OPEN3, FOUR, OPEN4, FIVE };
 
 // Shape formed along (dc, dr) if `color` played at (col, row). Looks at
@@ -45,12 +50,10 @@ long pointScore(const uint8_t *board, int8_t col, int8_t row, uint8_t color) {
   for (uint8_t d = 0; d < 4; d++) {
     count[lineShape(board, col, row, dirs[d][0], dirs[d][1], color)]++;
   }
-  if (count[FIVE]) return 1000000L;
-  // Open four, double four, or four plus open three: cannot all be blocked.
-  if (count[OPEN4] || count[FOUR] >= 2 || (count[FOUR] && count[OPEN3])) {
-    return 100000L;
-  }
-  if (count[OPEN3] >= 2) return 10000L;
+  if (count[FIVE]) return kFive;
+  if (count[OPEN4]) return 100000L;
+  // Combined threats (four plus open three, double three) are deliberately
+  // not recognized: this keeps the opponent beatable.
   return count[FOUR] * 1200L + count[OPEN3] * 1000L + count[THREE] * 100L +
          count[OPEN2] * 80L;
 }
@@ -58,26 +61,29 @@ long pointScore(const uint8_t *board, int8_t col, int8_t row, uint8_t color) {
 
 int16_t aiChooseMove(const uint8_t *board, uint8_t me) {
   uint8_t opponent = 3 - me;
+  bool careless = rand() % kCarelessOneIn == 0;
   long best = -1;
   int16_t bestIdx = -1;
-  uint8_t ties = 0;
+  int16_t blockIdx = -1;
   for (int16_t idx = 0; idx < kN * kN; idx++) {
     if (board[idx] != 0) continue;
     int8_t col = idx % kN, row = idx / kN;
     long attack = pointScore(board, col, row, me);
+    if (attack == kFive) return idx;  // always take a win
     long defense = pointScore(board, col, row, opponent);
-    // Attack is weighted 5/4: at equal shapes, completing ours comes first.
-    long score = attack + attack / 4 + defense;
+    if (defense == kFive) blockIdx = idx;
+    // Defense counts for half, and not at all on a careless turn.
+    long score = attack + (careless ? 0 : defense / 2);
     // Slight preference for the center.
     score += 14 - abs(col - 7) - abs(row - 7);
+    // Up to +50% noise, so the best point is not always the one played.
+    score += rand() % (score / 2 + 1);
 
     if (score > best) {
       best = score;
       bestIdx = idx;
-      ties = 1;
-    } else if (score == best && rand() % ++ties == 0) {
-      bestIdx = idx;
     }
   }
-  return bestIdx;
+  // An opponent's four is always blocked, even on a careless turn.
+  return blockIdx >= 0 ? blockIdx : bestIdx;
 }

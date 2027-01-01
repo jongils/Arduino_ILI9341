@@ -489,6 +489,9 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - PC 시험: 승리 우선, 4/열린 3/띄운 3/가장자리 4 막기 통과. AI끼리 200판은
   흑이 전부 승리.
 - 플래시 28%, SRAM 31%.
+- 이후 난이도 하향: 복합 위협(4-3, 쌍삼) 미인식, 수비 가중치 절반, 4번 중
+  1번 수비 생략, 점수에 무작위 변화. 승리와 4 막기는 항상 수행. PC 시험에서
+  이전 AI 상대로 200판 중 흑 25승, 백 6승, 열린 3은 1000번 중 724번 막음.
 
 ---
 
@@ -1022,3 +1025,8 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - PC checks passed: win first; block four, open three, gapped three, edge four.
   In 200 AI-vs-AI games black won every one.
 - Flash 28%, SRAM 31%.
+- Later made easier: combined threats (four-three, double three) are not
+  recognized, defense counts for half and is skipped 1 turn in 4, and scores
+  get random noise. It still always wins when it can and blocks fours. On a
+  PC, against the previous AI: 25 of 200 wins as black, 6 as white; an open
+  three was blocked 724 of 1000 times.
