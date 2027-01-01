@@ -11,8 +11,8 @@ English below it); keep both in sync when editing it.
 
 ## App list
 
-Eight standalone apps live under `firmware/examples/`, each its own sketch with its
-own `display.h`/`.cpp` copy (see below for why they don't share one). Seven are
+Nine standalone apps live under `firmware/examples/`, each its own sketch with its
+own `display.h`/`.cpp` copy (see below for why they don't share one). Eight are
 portrait; Paint is landscape and uses the swapped touch-axis calibration documented
 below, not the others' portrait one:
 
@@ -26,6 +26,7 @@ below, not the others' portrait one:
 | Gomoku | `firmware/examples/gomoku` | Portrait | Five-in-a-row on 15x15, against a pattern-scoring CPU (`ai.cpp`) or two players: tap to select, OK (or tap again) to place, undo/new game |
 | Bowling | `firmware/examples/bowling` | Portrait | Ten-frame one-player bowling: tap to set ball position, tap again for direction; physics in `lane.cpp`, scoring in `score.cpp` |
 | Marbles | `firmware/examples/marbles` | Portrait | Knock marbles out of a ring, vs. CPU or two players; physics in `phys.cpp`; a person's shooter is deliberately heavier than the CPU's |
+| Vacuum | `firmware/examples/vacuum` | Portrait | Vacuum cleaner game: touch to drive, dock charges and sucks the bin into its box, touch-steered person empties the box |
 
 (`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit` are landscape-orientation bring-up sketches, not part of

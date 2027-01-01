@@ -516,6 +516,14 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - 같은 무게의 구슬은 정면으로 맞으면 그 자리에 서므로, 사람 구슬을 무겁게 함.
 - PC 시험: 첫 샷 획득 비율 사람 65%(정확히 겨눈다고 가정), 컴퓨터 33%.
 
+### 19. vacuum 예제: 청소기
+
+- `firmware/examples/vacuum`, 세로 방향. 터치로 청소기를 움직여 먼지 흡수.
+- 충전대에서 충전하며 청소기 먼지를 충전대 먼지통으로 옮김. 그 통이 차면
+  사람이 나타나고, 터치로 사람을 움직여 쓰레기통에 비움.
+- 실기기 의견으로 배터리·먼지통 크기와 비우는 방식을 조정. 마지막 버전의
+  동작 결과는 따로 확인받지 않음.
+
 ---
 
 ## English
@@ -1076,3 +1084,11 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   change (heavy shooter for people, weak CPU shots) has not been confirmed.
 - Equal-mass marbles stop dead on a head-on hit, hence the heavier shooter.
 - PC test, first-shot capture: 65% for a person (assuming exact aim), 33% CPU.
+
+### 19. vacuum example: vacuum cleaner game
+
+- `firmware/examples/vacuum`, portrait. Touch to drive the vacuum over dust.
+- The dock charges it and moves its dust into the dock's box; when that is full
+  a person appears and is steered by touch to empty it into the trash can.
+- Battery, bin size and emptying were adjusted from use on the real board. The
+  final version has not been confirmed.
