@@ -179,64 +179,116 @@ namespace cardb {
 // with strcpy_P() into a local buffer (e.g. the detail screen) - never
 // dereference these pointers directly.
 const char kToyota[] PROGMEM = "TOYOTA";
-const char kCorolla[] PROGMEM = "COROLLA";
-const char kCamry[] PROGMEM = "CAMRY";
-const char kRav4[] PROGMEM = "RAV4";
-const char *const kToyotaModels[] = {kCorolla, kCamry, kRav4};
+const char kMCOROLLA[] PROGMEM = "COROLLA";
+const char kMCAMRY[] PROGMEM = "CAMRY";
+const char kMRAV4[] PROGMEM = "RAV4";
+const char kM86[] PROGMEM = "86";
+const char kM85[] PROGMEM = "85";
+const char kMPRIUS[] PROGMEM = "PRIUS";
+const char kMSUPRA[] PROGMEM = "SUPRA";
+const char kMYARIS[] PROGMEM = "YARIS";
+const char kMSIENNA[] PROGMEM = "SIENNA";
+const char kMTACOMA[] PROGMEM = "TACOMA";
+const char *const kToyotaModels[] = {kMCOROLLA, kMCAMRY, kMRAV4, kM86, kM85, kMPRIUS, kMSUPRA, kMYARIS, kMSIENNA, kMTACOMA};
 
 const char kHonda[] PROGMEM = "HONDA";
-const char kCivic[] PROGMEM = "CIVIC";
-const char kAccord[] PROGMEM = "ACCORD";
-const char kCrv[] PROGMEM = "CRV";
-const char *const kHondaModels[] = {kCivic, kAccord, kCrv};
+const char kMCIVIC[] PROGMEM = "CIVIC";
+const char kMACCORD[] PROGMEM = "ACCORD";
+const char kMCRV[] PROGMEM = "CRV";
+const char kMFIT[] PROGMEM = "FIT";
+const char kMPILOT[] PROGMEM = "PILOT";
+const char kMODYSSEY[] PROGMEM = "ODYSSEY";
+const char kMHRV[] PROGMEM = "HRV";
+const char kMS2000[] PROGMEM = "S2000";
+const char *const kHondaModels[] = {kMCIVIC, kMACCORD, kMCRV, kMFIT, kMPILOT, kMODYSSEY, kMHRV, kMS2000};
 
 const char kFord[] PROGMEM = "FORD";
-const char kFocus[] PROGMEM = "FOCUS";
-const char kFusion[] PROGMEM = "FUSION";
-const char kEscape[] PROGMEM = "ESCAPE";
-const char *const kFordModels[] = {kFocus, kFusion, kEscape};
+const char kMFOCUS[] PROGMEM = "FOCUS";
+const char kMFUSION[] PROGMEM = "FUSION";
+const char kMESCAPE[] PROGMEM = "ESCAPE";
+const char kMMUSTANG[] PROGMEM = "MUSTANG";
+const char kMFIESTA[] PROGMEM = "FIESTA";
+const char kMEXPLORER[] PROGMEM = "EXPLORER";
+const char kMTAURUS[] PROGMEM = "TAURUS";
+const char kMRANGER[] PROGMEM = "RANGER";
+const char *const kFordModels[] = {kMFOCUS, kMFUSION, kMESCAPE, kMMUSTANG, kMFIESTA, kMEXPLORER, kMTAURUS, kMRANGER};
 
 const char kHyundai[] PROGMEM = "HYUNDAI";
-const char kElantra[] PROGMEM = "ELANTRA";
-const char kSonata[] PROGMEM = "SONATA";
-const char kTucson[] PROGMEM = "TUCSON";
-const char *const kHyundaiModels[] = {kElantra, kSonata, kTucson};
+const char kMELANTRA[] PROGMEM = "ELANTRA";
+const char kMSONATA[] PROGMEM = "SONATA";
+const char kMTUCSON[] PROGMEM = "TUCSON";
+const char kMACCENT[] PROGMEM = "ACCENT";
+const char kMSANTAFE[] PROGMEM = "SANTAFE";
+const char kMKONA[] PROGMEM = "KONA";
+const char kMVELOSTER[] PROGMEM = "VELOSTER";
+const char kMGENESIS[] PROGMEM = "GENESIS";
+const char *const kHyundaiModels[] = {kMELANTRA, kMSONATA, kMTUCSON, kMACCENT, kMSANTAFE, kMKONA, kMVELOSTER, kMGENESIS};
 
 const char kKia[] PROGMEM = "KIA";
-const char kSoul[] PROGMEM = "SOUL";
-const char kForte[] PROGMEM = "FORTE";
-const char kSportage[] PROGMEM = "SPORTAGE";
-const char *const kKiaModels[] = {kSoul, kForte, kSportage};
+const char kMSOUL[] PROGMEM = "SOUL";
+const char kMFORTE[] PROGMEM = "FORTE";
+const char kMSPORTAGE[] PROGMEM = "SPORTAGE";
+const char kMRIO[] PROGMEM = "RIO";
+const char kMOPTIMA[] PROGMEM = "OPTIMA";
+const char kMSORENTO[] PROGMEM = "SORENTO";
+const char kMSTINGER[] PROGMEM = "STINGER";
+const char kMSEDONA[] PROGMEM = "SEDONA";
+const char *const kKiaModels[] = {kMSOUL, kMFORTE, kMSPORTAGE, kMRIO, kMOPTIMA, kMSORENTO, kMSTINGER, kMSEDONA};
 
 const char kChevy[] PROGMEM = "CHEVY";
-const char kMalibu[] PROGMEM = "MALIBU";
-const char kCruze[] PROGMEM = "CRUZE";
-const char kEquinox[] PROGMEM = "EQUINOX";
-const char *const kChevyModels[] = {kMalibu, kCruze, kEquinox};
+const char kMMALIBU[] PROGMEM = "MALIBU";
+const char kMCRUZE[] PROGMEM = "CRUZE";
+const char kMEQUINOX[] PROGMEM = "EQUINOX";
+const char kMCAMARO[] PROGMEM = "CAMARO";
+const char kMIMPALA[] PROGMEM = "IMPALA";
+const char kMSPARK[] PROGMEM = "SPARK";
+const char kMTAHOE[] PROGMEM = "TAHOE";
+const char kMCORVETTE[] PROGMEM = "CORVETTE";
+const char *const kChevyModels[] = {kMMALIBU, kMCRUZE, kMEQUINOX, kMCAMARO, kMIMPALA, kMSPARK, kMTAHOE, kMCORVETTE};
 
 const char kNissan[] PROGMEM = "NISSAN";
-const char kSentra[] PROGMEM = "SENTRA";
-const char kAltima[] PROGMEM = "ALTIMA";
-const char kRogue[] PROGMEM = "ROGUE";
-const char *const kNissanModels[] = {kSentra, kAltima, kRogue};
+const char kMSENTRA[] PROGMEM = "SENTRA";
+const char kMALTIMA[] PROGMEM = "ALTIMA";
+const char kMROGUE[] PROGMEM = "ROGUE";
+const char kMMAXIMA[] PROGMEM = "MAXIMA";
+const char kMVERSA[] PROGMEM = "VERSA";
+const char kMJUKE[] PROGMEM = "JUKE";
+const char kMMURANO[] PROGMEM = "MURANO";
+const char kMLEAF[] PROGMEM = "LEAF";
+const char *const kNissanModels[] = {kMSENTRA, kMALTIMA, kMROGUE, kMMAXIMA, kMVERSA, kMJUKE, kMMURANO, kMLEAF};
 
 const char kMazda[] PROGMEM = "MAZDA";
-const char kMazda3[] PROGMEM = "MAZDA3";
-const char kMazda6[] PROGMEM = "MAZDA6";
-const char kCx5[] PROGMEM = "CX5";
-const char *const kMazdaModels[] = {kMazda3, kMazda6, kCx5};
+const char kMMAZDA3[] PROGMEM = "MAZDA3";
+const char kMMAZDA6[] PROGMEM = "MAZDA6";
+const char kMCX5[] PROGMEM = "CX5";
+const char kMMIATA[] PROGMEM = "MIATA";
+const char kMCX9[] PROGMEM = "CX9";
+const char kMRX7[] PROGMEM = "RX7";
+const char kMRX8[] PROGMEM = "RX8";
+const char kMCX3[] PROGMEM = "CX3";
+const char *const kMazdaModels[] = {kMMAZDA3, kMMAZDA6, kMCX5, kMMIATA, kMCX9, kMRX7, kMRX8, kMCX3};
 
 const char kSubaru[] PROGMEM = "SUBARU";
-const char kImpreza[] PROGMEM = "IMPREZA";
-const char kLegacy[] PROGMEM = "LEGACY";
-const char kOutback[] PROGMEM = "OUTBACK";
-const char *const kSubaruModels[] = {kImpreza, kLegacy, kOutback};
+const char kMIMPREZA[] PROGMEM = "IMPREZA";
+const char kMLEGACY[] PROGMEM = "LEGACY";
+const char kMOUTBACK[] PROGMEM = "OUTBACK";
+const char kMFORESTER[] PROGMEM = "FORESTER";
+const char kMWRX[] PROGMEM = "WRX";
+const char kMBRZ[] PROGMEM = "BRZ";
+const char kMASCENT[] PROGMEM = "ASCENT";
+const char kMBAJA[] PROGMEM = "BAJA";
+const char *const kSubaruModels[] = {kMIMPREZA, kMLEGACY, kMOUTBACK, kMFORESTER, kMWRX, kMBRZ, kMASCENT, kMBAJA};
 
 const char kVw[] PROGMEM = "VW";
-const char kJetta[] PROGMEM = "JETTA";
-const char kGolf[] PROGMEM = "GOLF";
-const char kTiguan[] PROGMEM = "TIGUAN";
-const char *const kVwModels[] = {kJetta, kGolf, kTiguan};
+const char kMJETTA[] PROGMEM = "JETTA";
+const char kMGOLF[] PROGMEM = "GOLF";
+const char kMTIGUAN[] PROGMEM = "TIGUAN";
+const char kMPASSAT[] PROGMEM = "PASSAT";
+const char kMBEETLE[] PROGMEM = "BEETLE";
+const char kMATLAS[] PROGMEM = "ATLAS";
+const char kMARTEON[] PROGMEM = "ARTEON";
+const char kMEOS[] PROGMEM = "EOS";
+const char *const kVwModels[] = {kMJETTA, kMGOLF, kMTIGUAN, kMPASSAT, kMBEETLE, kMATLAS, kMARTEON, kMEOS};
 
 struct Make {
   const char *name; // PROGMEM string
@@ -244,19 +296,24 @@ struct Make {
   uint8_t modelCount;
 };
 const Make kMakes[] = {
-    {kToyota, kToyotaModels, 3},  {kHonda, kHondaModels, 3},
-    {kFord, kFordModels, 3},      {kHyundai, kHyundaiModels, 3},
-    {kKia, kKiaModels, 3},        {kChevy, kChevyModels, 3},
-    {kNissan, kNissanModels, 3},  {kMazda, kMazdaModels, 3},
-    {kSubaru, kSubaruModels, 3},  {kVw, kVwModels, 3},
+    {kToyota, kToyotaModels, 10},
+    {kHonda, kHondaModels, 8},
+    {kFord, kFordModels, 8},
+    {kHyundai, kHyundaiModels, 8},
+    {kKia, kKiaModels, 8},
+    {kChevy, kChevyModels, 8},
+    {kNissan, kNissanModels, 8},
+    {kMazda, kMazdaModels, 8},
+    {kSubaru, kSubaruModels, 8},
+    {kVw, kVwModels, 8},
 };
 constexpr uint8_t kMakeCount = sizeof(kMakes) / sizeof(kMakes[0]);
 
-constexpr uint16_t kYearBase = 2008;
-constexpr uint8_t kYearSpan = 16;      // 2008-2023
+constexpr uint16_t kYearBase = 1800;
+constexpr uint8_t kYearSpan = 221;     // 1800-2020
 constexpr uint8_t kMpgMin = 15, kMpgMax = 45;
 constexpr uint8_t kMileageKMin = 5, kMileageKMax = 150; // thousands of miles
-constexpr uint8_t kAccidentPercent = 25;
+constexpr uint8_t kAccidentPercent = 50;
 
 // Rough estimated-price model, not a real valuation: newer and
 // lower-mileage cars are worth more, an accident knocks a flat amount
@@ -305,11 +362,25 @@ int8_t selectedIndex = -1;
 unsigned long lastTouchMs = 0;
 constexpr unsigned long kDebounceMs = 250;
 
+// True if another occupied space already holds the same make and model.
+bool isDuplicate(uint8_t idx) {
+  for (uint8_t i = 0; i < kCellCount; i++) {
+    if (i != idx && lot[i].occupied && lot[i].make == lot[idx].make &&
+        lot[i].model == lot[idx].model) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// There are more models than spaces, so an unused one always exists.
 void generateCar(uint8_t idx) {
   CarListing &c = lot[idx];
   c.occupied = true;
-  c.make = random(0, cardb::kMakeCount);
-  c.model = random(0, cardb::kMakes[c.make].modelCount);
+  do {
+    c.make = random(0, cardb::kMakeCount);
+    c.model = random(0, cardb::kMakes[c.make].modelCount);
+  } while (isDuplicate(idx));
   c.yearOffset = random(0, cardb::kYearSpan);
   c.mpg = random(cardb::kMpgMin, cardb::kMpgMax + 1);
   c.mileageK = random(cardb::kMileageKMin, cardb::kMileageKMax + 1);
