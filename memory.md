@@ -492,6 +492,9 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - 이후 난이도 하향: 복합 위협(4-3, 쌍삼) 미인식, 수비 가중치 절반, 4번 중
   1번 수비 생략, 점수에 무작위 변화. 승리와 4 막기는 항상 수행. PC 시험에서
   이전 AI 상대로 200판 중 흑 25승, 백 6승, 열린 3은 1000번 중 724번 막음.
+- 초보자용으로 추가 하향: 수비 생략 2번 중 1번, 수비 가중치 1/4, 무작위 변화
+  최대 +100%. PC 시험에서 직전 AI 상대로 200판 중 흑 88승, 백 34승, 열린 3은
+  1000번 중 492번 막음.
 
 ---
 
@@ -1030,3 +1033,6 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   get random noise. It still always wins when it can and blocks fours. On a
   PC, against the previous AI: 25 of 200 wins as black, 6 as white; an open
   three was blocked 724 of 1000 times.
+- Made easier again for beginners: defense skipped 1 turn in 2 and weighted
+  1/4, noise up to +100%. On a PC, against the previous version: 88 of 200
+  wins as black, 34 as white; an open three was blocked 492 of 1000 times.

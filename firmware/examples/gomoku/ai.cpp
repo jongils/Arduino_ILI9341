@@ -5,7 +5,7 @@ namespace {
 constexpr int8_t kN = 15;
 
 // Difficulty: lower numbers make a weaker opponent.
-constexpr uint8_t kCarelessOneIn = 4;  // 1 turn in N ignores your threats
+constexpr uint8_t kCarelessOneIn = 2;  // 1 turn in N ignores your threats
 
 constexpr long kFive = 1000000L;
 
@@ -72,12 +72,12 @@ int16_t aiChooseMove(const uint8_t *board, uint8_t me) {
     if (attack == kFive) return idx;  // always take a win
     long defense = pointScore(board, col, row, opponent);
     if (defense == kFive) blockIdx = idx;
-    // Defense counts for half, and not at all on a careless turn.
-    long score = attack + (careless ? 0 : defense / 2);
+    // Defense counts for a quarter, and not at all on a careless turn.
+    long score = attack + (careless ? 0 : defense / 4);
     // Slight preference for the center.
     score += 14 - abs(col - 7) - abs(row - 7);
-    // Up to +50% noise, so the best point is not always the one played.
-    score += rand() % (score / 2 + 1);
+    // Up to +100% noise, so the best point is often not the one played.
+    score += rand() % (score + 1);
 
     if (score > best) {
       best = score;
