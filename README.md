@@ -28,7 +28,7 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 | 볼링 (Bowling) | `firmware/examples/bowling` | 세로 | 10프레임 1인용 볼링 — 터치로 위치와 방향 정하기 |
 | 구슬치기 (Marbles) | `firmware/examples/marbles` | 세로 | 원 안의 구슬을 쳐서 따먹기 — 컴퓨터 상대 또는 2인 |
 | 청소기 (Vacuum) | `firmware/examples/vacuum` | 세로 | 먼지 빨아들이기, 충전대에서 충전·비우기, 사람을 움직여 충전대 먼지통 버리기 |
-| 요리 (Yummy Chef) | `firmware/examples/cooking` | 세로 | 오므라이스 만들기 5단계, 모두 맞히면 100점 |
+| 요리 (Yummy Chef) | `firmware/examples/cooking` | 세로 | 요리 20가지 중 무작위 하나, 장보기부터 담기까지, 모두 맞히면 100점 |
 
 (`firmware/ili9341_shield`와 `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit`는 가로 방향 브링업용 참고 스케치로, 위 앱
@@ -168,7 +168,7 @@ landscape and uses its own swapped-axis calibration instead:
 | Bowling | `firmware/examples/bowling` | Portrait | Ten-frame one-player bowling - tap to set position, then direction |
 | Marbles | `firmware/examples/marbles` | Portrait | Knock marbles out of a ring to win them - vs. CPU or two players |
 | Vacuum | `firmware/examples/vacuum` | Portrait | Vacuum up dust, charge and empty at the dock, steer a person to take the dock's box to the trash |
-| Yummy Chef | `firmware/examples/cooking` | Portrait | Make omelet rice in five touch mini-games, 100 points when flawless |
+| Yummy Chef | `firmware/examples/cooking` | Portrait | One of 20 dishes at random, shopping to plating in touch mini-games, 100 points when flawless |
 
 (`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit` are landscape-orientation bring-up reference

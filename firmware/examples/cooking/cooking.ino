@@ -1,8 +1,8 @@
 // Yummy Chef: a touch cooking game, portrait.
 //
-// Make omelet rice in five steps of four actions each: pick ingredients, chop
-// the carrot, crack eggs, stir the rice and fry the omelet. A right action is
-// worth 5 points and a wrong or late one nothing, so a flawless dish is 100.
+// Each game serves one of twenty dishes at random and follows it from the
+// shopping to the plate. Every dish asks for 25 actions worth 4 points each; a
+// wrong or late one scores nothing, so a flawless dish is exactly 100.
 
 #include "display.h"
 #include <TouchScreen.h>
@@ -24,19 +24,102 @@
 TouchScreen ts(XP, YP, XM, YM, 300);
 
 constexpr int16_t kBorder = 3;  // masks the panel's edge flicker
-constexpr uint8_t kSteps = 5, kActions = 4;
-constexpr uint8_t kPoints = 100 / (kSteps * kActions);
+constexpr uint8_t kPoints = 4;  // 25 actions per dish
 constexpr uint16_t kBg = 0xFF9C, kBrown = 0x8A22, kOrange = 0xFC60, kGold = 0xFDC0,
-                   kEgg = 0xFFDA, kPale = 0xFFF4, kBurnt = 0x5180, kPink = 0xFCD3;
+                   kEgg = 0xFFDA, kPale = 0xFFF4, kBurnt = 0x3000, kPink = 0xFCD3,
+                   kTan = 0xDD0C, kCurry = 0xC400, kMeat = 0xB2A4, kBoard = 0xDD0F;
 
+// ---- Dishes ----
+enum Mini : uint8_t { BUY, WASH, KNEAD, POUR, CHOP, STIR, CRACK, FRY, PLATE };
+enum Item : uint8_t { RICE, EGG, CARROT, ONION, TOMATO, FISH, BANANA, MEAT, POTATO, BUN, LETTUCE, NOODLE, CHEESE, MILK, FLOUR, SHRIMP, MUSHROOM, BERRY, kItems };
+struct Step {
+  uint8_t mini, count;
+};
+// The counts of each recipe add up to 25.
+enum Kind : uint8_t { FRIED, RICEPOT, PATTY, NOODLES, DOUGH, GREEN };
+constexpr uint8_t kMaxSteps = 7;
+const Step kRecipes[][kMaxSteps] PROGMEM = {
+    {{BUY, 4}, {WASH, 3}, {CHOP, 4}, {STIR, 3}, {CRACK, 3}, {FRY, 3}, {PLATE, 5}},
+    {{BUY, 4}, {WASH, 2}, {POUR, 3}, {CHOP, 4}, {FRY, 3}, {STIR, 4}, {PLATE, 5}},
+    {{BUY, 4}, {KNEAD, 3}, {FRY, 3}, {WASH, 3}, {CHOP, 4}, {POUR, 3}, {PLATE, 5}},
+    {{BUY, 4}, {POUR, 3}, {WASH, 3}, {CHOP, 4}, {STIR, 3}, {CRACK, 3}, {PLATE, 5}},
+    {{BUY, 4}, {CRACK, 3}, {KNEAD, 3}, {CHOP, 4}, {FRY, 3}, {POUR, 3}, {PLATE, 5}},
+    {{BUY, 4}, {WASH, 3}, {CHOP, 4}, {CRACK, 3}, {POUR, 3}, {STIR, 3}, {PLATE, 5}},
+};
+
+// A piece of the finished dish: x from the middle, height above the plate,
+// half width (or radius) and height.
+enum Shape : uint8_t { DOME, BAR, BALL, ZIG };
+struct Part {
+  uint8_t shape;
+  int8_t dx;
+  uint8_t up, w, h;
+  uint16_t color;
+};
+constexpr uint8_t kParts = 5;
+struct Dish {
+  char name[14];
+  uint8_t kind, bowl, meat;  // recipe, served in a bowl, fries like meat
+  uint8_t shop[4];
+  uint8_t chop, wash;        // items
+  uint16_t pour, pot, bits[3];
+  Part parts[kParts];
+};
+const Dish kDishList[] PROGMEM = {
+    {"OMURICE", FRIED, 0, 0, {RICE, EGG, CARROT, TOMATO}, CARROT, RICE, TFT_BLUE, TFT_DARKGREY, {TFT_WHITE, kOrange, TFT_WHITE},
+     {{DOME, 0, 0, 50, 28, TFT_WHITE}, {DOME, 0, 0, 58, 34, TFT_YELLOW}, {ZIG, 0, 14, 30, 0, TFT_RED}, {BALL, -62, 0, 8, 0, TFT_GREEN}, {BALL, 56, 0, 8, 0, kOrange}}},
+    {"FRIED RICE", FRIED, 0, 0, {RICE, EGG, ONION, SHRIMP}, ONION, RICE, TFT_BLUE, TFT_DARKGREY, {TFT_WHITE, TFT_YELLOW, TFT_GREEN},
+     {{DOME, 0, 0, 55, 32, 0xFF31}, {BALL, -20, 16, 7, 0, kOrange}, {BALL, 16, 20, 7, 0, TFT_GREEN}, {BALL, 0, 30, 8, 0, TFT_YELLOW}, {BAR, 34, 4, 9, 9, TFT_RED}}},
+    {"BIBIMBAP", FRIED, 1, 0, {RICE, EGG, CARROT, MUSHROOM}, CARROT, RICE, TFT_RED, TFT_DARKGREY, {TFT_WHITE, TFT_RED, TFT_GREEN},
+     {{DOME, 0, 0, 58, 20, TFT_WHITE}, {DOME, -32, 8, 18, 14, kOrange}, {DOME, 32, 8, 18, 14, TFT_GREEN}, {DOME, 0, 14, 22, 14, kBrown}, {BALL, 0, 18, 11, 0, TFT_YELLOW}}},
+    {"CURRY RICE", RICEPOT, 0, 1, {RICE, MEAT, POTATO, CARROT}, POTATO, RICE, TFT_BLUE, kCurry, {kMeat, kTan, kOrange},
+     {{DOME, -32, 0, 34, 28, TFT_WHITE}, {DOME, 28, 0, 44, 18, kCurry}, {BAR, 8, 10, 7, 12, kMeat}, {BALL, 30, 10, 8, 0, kTan}, {BAR, 50, 9, 5, 11, kOrange}}},
+    {"BEEF STEW", RICEPOT, 1, 1, {MEAT, POTATO, CARROT, ONION}, POTATO, POTATO, kCurry, kBrown, {kMeat, kTan, kOrange},
+     {{DOME, 0, 0, 60, 14, kBrown}, {BALL, -30, 4, 10, 0, kMeat}, {BALL, -2, 6, 10, 0, kTan}, {BAR, 28, 8, 8, 14, kOrange}, {BALL, 40, 2, 8, 0, kMeat}}},
+    {"GYUDON", RICEPOT, 1, 1, {RICE, MEAT, ONION, EGG}, ONION, RICE, kBrown, kBrown, {kMeat, 0xFF31, kMeat},
+     {{DOME, 0, 0, 58, 22, TFT_WHITE}, {DOME, -16, 10, 34, 14, kMeat}, {DOME, 22, 10, 30, 14, kMeat}, {BALL, 0, 18, 11, 0, TFT_YELLOW}, {BAR, -30, 22, 8, 6, TFT_GREEN}}},
+    {"BURGER", PATTY, 0, 1, {BUN, MEAT, LETTUCE, TOMATO}, TOMATO, LETTUCE, TFT_RED, 0, {0, 0, 0},
+     {{BAR, 0, 0, 42, 13, kTan}, {BAR, 0, 13, 47, 9, TFT_GREEN}, {BAR, 0, 22, 42, 13, kMeat}, {BAR, 0, 35, 40, 8, TFT_RED}, {DOME, 0, 43, 42, 22, kTan}}},
+    {"STEAK", PATTY, 0, 1, {MEAT, POTATO, CARROT, MUSHROOM}, MUSHROOM, POTATO, kCurry, 0, {0, 0, 0},
+     {{DOME, -5, 0, 40, 24, kMeat}, {ZIG, -5, 6, 20, 0, kBrown}, {BALL, 44, 0, 11, 0, 0xFF31}, {BAR, -56, 0, 6, 20, kOrange}, {BALL, 60, 0, 8, 0, TFT_DARKGREEN}}},
+    {"MEATBALLS", PATTY, 0, 1, {MEAT, ONION, TOMATO, FLOUR}, ONION, TOMATO, TFT_RED, 0, {0, 0, 0},
+     {{DOME, 0, 0, 60, 10, TFT_RED}, {BALL, -34, 6, 13, 0, kMeat}, {BALL, -4, 8, 13, 0, kMeat}, {BALL, 26, 6, 13, 0, kMeat}, {BALL, 48, 6, 7, 0, TFT_GREEN}}},
+    {"HOTDOG", PATTY, 0, 1, {BUN, MEAT, ONION, TOMATO}, ONION, LETTUCE, TFT_RED, 0, {0, 0, 0},
+     {{BAR, 0, 0, 60, 14, kTan}, {BAR, 0, 14, 66, 12, kMeat}, {BAR, 0, 26, 56, 8, kTan}, {ZIG, -22, 27, 24, 0, TFT_RED}, {ZIG, 22, 27, 24, 0, TFT_YELLOW}}},
+    {"RAMEN", NOODLES, 1, 0, {NOODLE, EGG, MEAT, ONION}, ONION, LETTUCE, kCurry, kCurry, {0xFF31, TFT_YELLOW, TFT_GREEN},
+     {{DOME, 0, 0, 60, 16, 0xFF31}, {BALL, -32, 4, 12, 0, kMeat}, {BALL, 30, 4, 12, 0, TFT_WHITE}, {BALL, 30, 10, 6, 0, TFT_YELLOW}, {BAR, 0, 12, 12, 18, TFT_DARKGREEN}}},
+    {"UDON", NOODLES, 1, 0, {NOODLE, FISH, MUSHROOM, ONION}, MUSHROOM, LETTUCE, TFT_BLUE, kTan, {TFT_WHITE, TFT_WHITE, TFT_GREEN},
+     {{DOME, 0, 0, 60, 18, TFT_WHITE}, {BALL, -28, 8, 10, 0, kPink}, {BAR, 6, 12, 16, 10, 0xFF31}, {BALL, 34, 6, 10, 0, kBrown}, {BAR, -6, 24, 14, 6, TFT_GREEN}}},
+    {"SPAGHETTI", NOODLES, 0, 0, {NOODLE, TOMATO, MEAT, CHEESE}, TOMATO, TOMATO, TFT_RED, TFT_RED, {TFT_YELLOW, TFT_YELLOW, kMeat},
+     {{DOME, 0, 0, 60, 30, TFT_YELLOW}, {DOME, 0, 14, 34, 20, TFT_RED}, {BALL, -16, 20, 8, 0, kMeat}, {BALL, 14, 24, 8, 0, kMeat}, {BAR, 0, 34, 9, 6, TFT_DARKGREEN}}},
+    {"PIZZA", DOUGH, 0, 0, {FLOUR, CHEESE, TOMATO, MUSHROOM}, TOMATO, RICE, TFT_RED, 0, {0, 0, 0},
+     {{BAR, 0, 0, 66, 10, kTan}, {BAR, 0, 10, 62, 6, TFT_RED}, {BAR, 0, 16, 60, 8, TFT_YELLOW}, {BALL, -28, 20, 8, 0, kMeat}, {BALL, 24, 20, 8, 0, TFT_DARKGREEN}}},
+    {"PANCAKE", DOUGH, 0, 0, {FLOUR, EGG, MILK, BERRY}, BERRY, RICE, kBrown, 0, {0, 0, 0},
+     {{BAR, 0, 0, 46, 14, kTan}, {BAR, 0, 15, 44, 14, kOrange}, {BAR, 0, 30, 42, 14, kTan}, {BAR, 0, 44, 30, 6, kBrown}, {BALL, 0, 50, 9, 0, TFT_RED}}},
+    {"CAKE", DOUGH, 0, 0, {FLOUR, EGG, MILK, BERRY}, BERRY, RICE, 0xC6FF, 0, {0, 0, 0},
+     {{BAR, 0, 0, 46, 18, 0xFF31}, {BAR, 0, 18, 46, 8, kPink}, {BAR, 0, 26, 46, 18, 0xFF31}, {DOME, 0, 44, 48, 14, TFT_WHITE}, {BALL, 0, 56, 9, 0, TFT_RED}}},
+    {"DUMPLINGS", DOUGH, 0, 1, {FLOUR, MEAT, ONION, MUSHROOM}, MUSHROOM, RICE, kCurry, 0, {0, 0, 0},
+     {{DOME, -48, 0, 22, 24, 0xFF31}, {DOME, 0, 0, 22, 24, 0xFF31}, {DOME, 48, 0, 22, 24, 0xFF31}, {DOME, -24, 24, 22, 24, 0xFF31}, {DOME, 24, 24, 22, 24, 0xFF31}}},
+    {"SALAD", GREEN, 1, 0, {LETTUCE, TOMATO, EGG, CHEESE}, TOMATO, LETTUCE, kBrown, TFT_DARKGREEN, {TFT_GREEN, TFT_RED, TFT_YELLOW},
+     {{DOME, 0, 0, 60, 24, TFT_GREEN}, {BALL, -30, 8, 10, 0, TFT_RED}, {BALL, 28, 10, 10, 0, TFT_RED}, {BALL, 0, 18, 12, 0, TFT_WHITE}, {BAR, 12, 6, 8, 10, TFT_YELLOW}}},
+    {"MUSHROOM SOUP", GREEN, 1, 0, {MUSHROOM, MILK, ONION, POTATO}, MUSHROOM, MUSHROOM, 0xC6FF, 0xFF31, {kTan, kBrown, TFT_WHITE},
+     {{DOME, 0, 0, 58, 12, 0xFF31}, {DOME, -26, 8, 14, 12, kTan}, {DOME, 16, 8, 14, 12, kTan}, {BALL, 38, 6, 6, 0, TFT_WHITE}, {BAR, -2, 12, 6, 8, TFT_DARKGREEN}}},
+    {"SANDWICH", GREEN, 0, 0, {BUN, LETTUCE, CHEESE, EGG}, TOMATO, LETTUCE, TFT_RED, 0xFF31, {TFT_YELLOW, TFT_WHITE, TFT_YELLOW},
+     {{BAR, 0, 0, 52, 14, kTan}, {BAR, 0, 14, 56, 8, TFT_GREEN}, {BAR, 0, 22, 50, 8, TFT_YELLOW}, {BAR, 0, 30, 50, 8, TFT_RED}, {BAR, 0, 38, 52, 14, kTan}}},
+};
+constexpr uint8_t kDishes = sizeof(kDishList) / sizeof(kDishList[0]);
+
+Dish dish;  // the one being cooked
+uint8_t dishIndex;
+uint8_t bag[kDishes], bagLeft;  // dishes not yet served this round
 uint8_t score;
+uint8_t served;  // bit i: part i of the dish made it onto the plate
 
 // What the current action asks for.
-enum Item : uint8_t { EGG, CARROT, ONION, TOMATO, FISH, BANANA, kItems };
-uint8_t shelf[kItems];  // which item sits in each cell
+constexpr uint8_t kCells = 9;
+uint8_t shelf[kCells];  // which item sits in each cell
 uint8_t wanted;
-int16_t cutX;
-int16_t markerX;
+int16_t cutX, markerX, level, levelTarget;
 
 // ---- 5x7 font: A-Z then 0-9. ----
 const uint8_t kGlyphs[][7] PROGMEM = {
@@ -179,9 +262,24 @@ void drawBear(int16_t x, int16_t y, uint8_t mood) {
   }
 }
 
+// A half oval standing on `base`, w to each side and h tall.
+void drawDome(int16_t x, int16_t base, int16_t w, int16_t h, uint16_t color) {
+  for (int16_t dy = 0; dy < h; dy += 2) {
+    int16_t half = w;
+    while ((int32_t)half * half * h * h > (int32_t)w * w * (h * h - dy * dy)) half--;
+    displayFillRect(x - half, base - dy - 2, 2 * half + 1, 2, color);
+  }
+}
+
 // An ingredient about 40 pixels across, centered on (x, y).
 void drawItem(uint8_t item, int16_t x, int16_t y) {
   switch (item) {
+    case RICE:  // a sack
+      displayFillRect(x - 9, y - 21, 18, 7, kBrown);
+      displayFillRect(x - 15, y - 15, 30, 34, TFT_DARKGREY);
+      displayFillRect(x - 13, y - 13, 26, 30, TFT_WHITE);
+      displayFillCircle(x, y + 2, 7, kTan);
+      break;
     case EGG:
       displayFillCircle(x, y + 4, 15, TFT_DARKGREY);
       displayFillCircle(x, y - 4, 11, TFT_DARKGREY);
@@ -216,6 +314,114 @@ void drawItem(uint8_t item, int16_t x, int16_t y) {
       }
       displayFillRect(x - 18, y - 8, 4, 6, kBrown);
       break;
+    case MEAT:
+      displayFillRect(x + 8, y - 16, 6, 14, TFT_WHITE);  // bone
+      displayFillCircle(x + 11, y - 17, 5, TFT_WHITE);
+      displayFillCircle(x - 3, y + 3, 15, kMeat);
+      displayFillCircle(x - 7, y - 1, 5, kPink);
+      break;
+    case POTATO:
+      displayFillCircle(x - 5, y, 13, kTan);
+      displayFillCircle(x + 6, y + 2, 12, kTan);
+      displayFillRect(x - 10, y - 4, 3, 3, kBrown);
+      displayFillRect(x + 4, y + 6, 3, 3, kBrown);
+      displayFillRect(x + 8, y - 4, 3, 3, kBrown);
+      break;
+    case BUN:
+      for (int8_t r = 0; r < 16; r += 2) {
+        int8_t half = r < 4 ? 10 + r : r < 10 ? 16 : 18;
+        displayFillRect(x - half, y - 14 + r, 2 * half, 2, kTan);
+      }
+      displayFillRect(x - 18, y + 4, 36, 4, kMeat);
+      displayFillRect(x - 16, y + 8, 32, 7, kTan);
+      break;
+    case LETTUCE:
+      displayFillCircle(x - 8, y + 2, 11, TFT_GREEN);
+      displayFillCircle(x + 8, y + 2, 11, TFT_GREEN);
+      displayFillCircle(x, y - 7, 11, TFT_GREEN);
+      displayFillCircle(x, y + 7, 11, TFT_GREEN);
+      displayFillRect(x - 1, y - 10, 3, 26, TFT_DARKGREEN);
+      break;
+    case NOODLE:
+      for (int8_t i = 0; i < 6; i++) {
+        displayFillRect(x - 17, y - 12 + 5 * i, 34, 2, kGold);
+        displayFillRect(x - 17 + 7 * i, y - 14, 2, 32, kGold);
+      }
+      break;
+    case CHEESE:
+      for (int8_t i = 0; i < 12; i++) displayFillRect(x - 18, y - 10 + i, 3 * i + 3, 1, TFT_YELLOW);
+      displayFillRect(x - 18, y + 2, 36, 14, TFT_YELLOW);
+      displayFillCircle(x - 8, y + 8, 3, kGold);
+      displayFillCircle(x + 8, y + 6, 4, kGold);
+      break;
+    case MILK:
+      displayFillRect(x - 13, y - 14, 26, 34, TFT_DARKGREY);
+      displayFillRect(x - 11, y - 12, 22, 30, TFT_WHITE);
+      displayFillRect(x - 5, y - 20, 10, 7, TFT_BLUE);
+      displayFillRect(x - 11, y, 22, 8, TFT_BLUE);
+      break;
+    case FLOUR:
+      displayFillRect(x - 14, y - 12, 28, 31, kTan);
+      displayFillRect(x - 11, y - 18, 22, 6, kBrown);
+      displayFillCircle(x, y + 3, 9, TFT_WHITE);
+      break;
+    case SHRIMP:
+      displayFillCircle(x, y, 15, kOrange);
+      displayFillCircle(x + 5, y + 5, 10, kEgg);
+      displayFillRect(x + 9, y + 10, 10, 6, TFT_RED);
+      displayFillRect(x - 5, y - 10, 3, 3, TFT_BLACK);
+      break;
+    case MUSHROOM:
+      drawDome(x, y + 2, 18, 18, kMeat);
+      displayFillRect(x - 6, y + 2, 12, 16, kTan);
+      displayFillCircle(x - 7, y - 7, 3, TFT_WHITE);
+      displayFillCircle(x + 7, y - 5, 3, TFT_WHITE);
+      break;
+    case BERRY:
+      drawDome(x, y - 2, 14, 10, TFT_RED);
+      for (int8_t i = 0; i < 9; i++) displayFillRect(x - 13 + i * 3 / 2, y - 2 + 2 * i, 27 - 3 * i, 2, TFT_RED);
+      displayFillRect(x - 7, y - 16, 15, 5, TFT_DARKGREEN);
+      displayFillRect(x - 3, y + 1, 2, 2, TFT_YELLOW);
+      displayFillRect(x + 4, y + 5, 2, 2, TFT_YELLOW);
+      break;
+  }
+}
+
+// ---- The plate or bowl ----
+constexpr int16_t kPlateY = 250;
+
+// Height of the surface the food sits on.
+int16_t surfaceY() { return dish.bowl ? kPlateY - 20 : kPlateY; }
+
+void drawPlate() {
+  if (dish.bowl) {
+    displayFillRect(44, kPlateY - 20, 152, 5, TFT_WHITE);
+    for (uint8_t i = 0; i < 7; i++) {
+      displayFillRect(52 + 6 * i, kPlateY - 15 + 4 * i, 136 - 12 * i, 4, TFT_BLUE);
+    }
+  } else {
+    displayFillRect(38, kPlateY, 164, 6, TFT_WHITE);
+    displayFillRect(56, kPlateY + 6, 128, 5, TFT_DARKGREY);
+  }
+}
+
+// Part i of the current dish, in its place.
+void drawPart(uint8_t i) {
+  const Part &p = dish.parts[i];
+  int16_t x = 120 + p.dx, b = surfaceY() - p.up;
+  if (p.shape == DOME) {
+    drawDome(x, b, p.w, p.h, p.color);
+  } else if (p.shape == BAR) {
+    displayFillRect(x - p.w, b - p.h, 2 * p.w, p.h, p.color);
+  } else if (p.shape == BALL) {
+    displayFillCircle(x, b - p.w, p.w, p.color);
+  } else {  // a zigzag of sauce
+    int16_t step = p.w * 2 / 5;
+    for (uint8_t k = 0; k < 5; k++) {
+      int16_t left = x - p.w + step * k;
+      displayFillRect(left, b - (k & 1 ? 10 : 0) - 4, step + 2, 4, p.color);
+      if (k < 4) displayFillRect(left + step - 1, b - 14, 4, 14, p.color);
+    }
   }
 }
 
@@ -269,77 +475,208 @@ void judge(bool good) {
   liftedSamples = 0;
 }
 
-// ---- Step 1: pick the ingredient ----
-constexpr int16_t kCellW = 76, kCellH = 80, kShelfX = 6, kShelfY = 130;
-
-void shopStep() {
-  startStep(0, "SHOP", "TAP THE SAME");
-  uint8_t order[kActions] = {EGG, CARROT, ONION, TOMATO};
-  for (uint8_t i = kActions - 1; i > 0; i--) {
-    uint8_t j = random(i + 1), t = order[i];
-    order[i] = order[j];
-    order[j] = t;
+void shuffle(uint8_t *a, uint8_t n) {
+  for (uint8_t i = n - 1; i > 0; i--) {
+    uint8_t j = random(i + 1), t = a[i];
+    a[i] = a[j];
+    a[j] = t;
   }
-  for (uint8_t a = 0; a < kActions; a++) {
-    wanted = order[a];
-    for (uint8_t i = 0; i < kItems; i++) shelf[i] = i;
-    for (uint8_t i = kItems - 1; i > 0; i--) {
-      uint8_t j = random(i + 1), t = shelf[i];
-      shelf[i] = shelf[j];
-      shelf[j] = t;
+}
+
+// ---- Buy: remember the shopping list, then pick it in order ----
+constexpr int16_t kCellW = 76, kCellH = 58, kShelfX = 6, kShelfY = 120;
+
+void buyStep() {
+  uint8_t list[4];
+  memcpy(list, dish.shop, 4);
+  shuffle(list, 4);
+
+  drawCentered(70, "REMEMBER", 3, TFT_BLACK);
+  for (uint8_t i = 0; i < 4; i++) {
+    char n[2] = {(char)('1' + i), 0};
+    drawText(28 + 56 * i, 130, n, 3, kBrown);
+    drawItem(list[i], 36 + 56 * i, 185);
+  }
+  delay(3500);
+  displayFillRect(10, 60, 220, 160, kBg);
+
+  for (uint8_t a = 0; a < 4; a++) displayDrawRect(16 + 54 * a, 64, 46, 50, kBrown);
+  for (uint8_t a = 0; a < 4; a++) {
+    wanted = list[a];
+    // The four listed items plus five of the other seven, freshly arranged.
+    uint8_t all[kItems], n = 4;
+    memcpy(all, list, 4);
+    for (uint8_t item = 0; item < kItems; item++) {
+      if (!memchr(list, item, 4)) all[n++] = item;
     }
-    displayFillRect(85, 64, 70, 56, TFT_WHITE);
-    displayDrawRect(85, 64, 70, 56, kBrown);
-    drawItem(wanted, 120, 92);
-    for (uint8_t i = 0; i < kItems; i++) {
+    shuffle(all + 4, kItems - 4);
+    shuffle(all, kCells);
+    memcpy(shelf, all, kCells);
+    for (uint8_t i = 0; i < kCells; i++) {
       int16_t x = kShelfX + (i % 3) * kCellW, y = kShelfY + (i / 3) * kCellH;
-      displayFillRect(x + 2, y + 2, kCellW - 4, kCellH - 4, kEgg);
-      displayDrawRect(x + 2, y + 2, kCellW - 4, kCellH - 4, kBrown);
+      displayFillRect(x + 1, y + 1, kCellW - 2, kCellH - 2, kEgg);
+      displayDrawRect(x + 1, y + 1, kCellW - 2, kCellH - 2, kBrown);
       drawItem(shelf[i], x + kCellW / 2, y + kCellH / 2);
     }
+    displayDrawRect(17 + 54 * a, 65, 44, 48, TFT_RED);  // the one being picked
 
     bool good = false;
     unsigned long start = millis();
-    while (millis() - start < 3000) {
-      drawTimer(start, 3000);
+    while (millis() - start < 3500) {
+      drawTimer(start, 3500);
       int16_t x, y;
       if (tapped(x, y) && x >= kShelfX && x < kShelfX + 3 * kCellW && y >= kShelfY &&
-          y < kShelfY + 2 * kCellH) {
+          y < kShelfY + 3 * kCellH) {
         good = shelf[(y - kShelfY) / kCellH * 3 + (x - kShelfX) / kCellW] == wanted;
         break;
       }
       delay(15);
     }
+    displayFillRect(17 + 54 * a, 65, 44, 48, kBg);
+    if (good) drawItem(wanted, 39 + 54 * a, 89);  // into the basket
+    else drawText(31 + 54 * a, 78, "X", 3, TFT_RED);
     judge(good);
   }
 }
 
-// ---- Step 2: chop the carrot ----
-constexpr int16_t kCarrotY = 160, kCutReach = 14;
+// ---- Wash / knead: rub left and right ----
+constexpr uint8_t kStrokes = 6;
+
+void rubStep(bool knead, uint8_t count) {
+  // Patties are kneaded from meat, other doughs from flour.
+  uint16_t lump = dish.kind == PATTY ? kMeat : 0xFF31;
+  uint8_t stuff = dish.wash;
+  displayFillCircle(120, 175, 85, knead ? kBoard : TFT_BLUE);
+  if (!knead) displayFillCircle(120, 175, 75, TFT_CYAN);
+  for (uint8_t a = 0; a < count; a++) {
+    if (knead) {
+      displayFillCircle(120, 175, 45, lump);
+    } else if (stuff == RICE) {
+      for (uint8_t i = 0; i < 24; i++) {
+        displayFillCircle(90 + (i % 6) * 12, 150 + (i / 6) * 16, 4, TFT_WHITE);
+      }
+    } else {
+      drawItem(stuff, 90, 160);
+      drawItem(stuff, 150, 190);
+    }
+
+    uint8_t strokes = 0;
+    int8_t way = 0;  // 1 moving right, -1 moving left
+    int16_t turn = -1, last = -1;
+    unsigned long start = millis();
+    while (millis() - start < 2800 && strokes < kStrokes) {
+      drawTimer(start, 2800);
+      int16_t x, y;
+      if (!readTouch(x, y) || y < 80) {
+        delay(10);
+        continue;
+      }
+      if (turn < 0) turn = last = x;
+      if (abs(x - last) > 100) {  // a bad reading
+        delay(10);
+        continue;
+      }
+      last = x;
+      // A stroke counts once it has gone 40 pixels from where it turned.
+      int16_t d = x - turn;
+      if (abs(d) >= 40 && (way == 0 || (d > 0) != (way > 0))) {
+        way = d > 0 ? 1 : -1;
+        turn = x;
+        strokes++;
+        displayFillCircle(60 + random(120), 110 + random(130), 3 + random(4),
+                          knead ? kPink : TFT_WHITE);
+        displayFillRect(12 + 36 * (strokes - 1), 66, 30, 8, TFT_DARKGREEN);
+      } else if ((way > 0 && x > turn) || (way < 0 && x < turn)) {
+        turn = x;  // still going the same way
+      }
+      delay(10);
+    }
+    judge(strokes >= kStrokes);
+    displayFillRect(10, 64, 220, 12, kBg);
+  }
+}
+
+// ---- Pour: hold to fill, let go on the line ----
+constexpr int16_t kGlassX = 70, kGlassY = 100, kGlassW = 100, kGlassH = 180, kTolerance = 8;
+
+void pourStep() {
+  uint16_t liquid = dish.pour;
+  for (uint8_t a = 0; a < 3; a++) {
+    level = 0;
+    levelTarget = random(60, 150);
+    displayFillRect(kGlassX - 30, kGlassY - 10, kGlassW + 60, kGlassH + 20, kBg);
+    displayFillRect(kGlassX - 4, kGlassY, 4, kGlassH + 4, TFT_DARKGREY);
+    displayFillRect(kGlassX + kGlassW, kGlassY, 4, kGlassH + 4, TFT_DARKGREY);
+    displayFillRect(kGlassX, kGlassY + kGlassH, kGlassW, 4, TFT_DARKGREY);
+    int16_t lineY = kGlassY + kGlassH - levelTarget;
+    displayFillRect(kGlassX - 24, lineY - 1, 20, 3, TFT_BLACK);
+    displayFillRect(kGlassX + kGlassW + 4, lineY - 1, 20, 3, TFT_BLACK);
+
+    bool pouring = false;
+    uint8_t lifted = 0;
+    fingerDown = true;
+    liftedSamples = 0;
+    unsigned long start = millis();
+    while (millis() - start < 5000) {
+      drawTimer(start, 5000);
+      int16_t x, y;
+      if (!pouring) {
+        pouring = tapped(x, y);
+      } else {
+        if (readTouch(x, y)) lifted = 0;
+        else if (++lifted >= 3) break;  // let go
+        if (!lifted) {
+          level += 2;
+          displayFillRect(kGlassX, kGlassY + kGlassH - level, kGlassW, 2, liquid);
+          if (level >= kGlassH) break;  // overflowed
+        }
+      }
+      delay(15);
+    }
+    judge(pouring && abs(level - levelTarget) <= kTolerance);
+  }
+}
+
+// ---- Chop ----
+constexpr int16_t kFoodY = 165, kCutReach = 11;
+
+// Height of the food being chopped at screen column x.
+int16_t foodHeight(int16_t x) {
+  if (dish.chop == CARROT) return 56 - (x - 36) / 5;
+  int16_t dx = x - 126, h = 34;  // an oval
+  while ((int32_t)h * h * 8100 > 1156L * (8100 - (int32_t)dx * dx)) h--;
+  return 2 * h;
+}
+
+uint16_t foodColor() {
+  switch (dish.chop) {
+    case CARROT: return kOrange;
+    case POTATO: return 0xFF31;
+    case ONION: return TFT_WHITE;
+    case MUSHROOM: return kMeat;
+    default: return TFT_RED;  // tomato, strawberry
+  }
+}
 
 void chopStep() {
-  startStep(1, "CHOP", "TAP THE LINE");
-  displayFillRect(8, 110, 224, 120, 0xDD0F);  // board
+  uint16_t color = foodColor();
+  displayFillRect(8, 110, 224, 120, kBoard);
   displayDrawRect(8, 110, 224, 120, kBrown);
-  for (int16_t i = 0; i < 180; i += 4) {  // carrot, thinner to the right
-    int16_t h = 56 - i / 5;
-    displayFillRect(36 + i, kCarrotY - h / 2, 4, h, kOrange);
+  for (int16_t x = 36; x < 216; x += 4) {
+    int16_t h = foodHeight(x + 2);
+    displayFillRect(x, kFoodY - h / 2, 4, h, color);
   }
-  displayFillRect(14, kCarrotY - 14, 22, 7, TFT_DARKGREEN);
-  displayFillRect(18, kCarrotY - 3, 18, 7, TFT_DARKGREEN);
-  displayFillRect(14, kCarrotY + 8, 22, 7, TFT_DARKGREEN);
 
-  uint8_t slots[kActions] = {0, 1, 2, 3};
-  for (uint8_t a = 0; a < kActions; a++) {
-    uint8_t j = a + random(kActions - a), slot = slots[j];
-    slots[j] = slots[a];
-    cutX = 60 + slot * 42;
-    for (int16_t y = 120; y < 210; y += 12) displayFillRect(cutX - 1, y, 3, 7, TFT_BLACK);
+  uint8_t slots[4] = {0, 1, 2, 3};
+  shuffle(slots, 4);
+  for (uint8_t a = 0; a < 4; a++) {
+    cutX = 60 + slots[a] * 42;
+    for (int16_t y = 118; y < 216; y += 12) displayFillRect(cutX - 1, y, 3, 7, TFT_BLACK);
 
     bool good = false;
     unsigned long start = millis();
-    while (millis() - start < 2500) {
-      drawTimer(start, 2500);
+    while (millis() - start < 1800) {
+      drawTimer(start, 1800);
       int16_t x, y;
       if (tapped(x, y) && y >= 110 && y < 230) {
         good = abs(x - cutX) <= kCutReach;
@@ -348,15 +685,15 @@ void chopStep() {
       delay(15);
     }
     // The dashed line becomes a cut, or disappears.
-    for (int16_t y = 120; y < 210; y += 12) displayFillRect(cutX - 1, y, 3, 7, 0xDD0F);
-    int16_t h = 56 - (cutX - 36) / 5;
-    displayFillRect(cutX - 2, kCarrotY - h / 2, 5, h, good ? 0xDD0F : kOrange);
+    for (int16_t y = 118; y < 216; y += 12) displayFillRect(cutX - 1, y, 3, 7, kBoard);
+    int16_t h = foodHeight(cutX);
+    displayFillRect(cutX - 2, kFoodY - h / 2, 5, h, good ? kBoard : color);
     judge(good);
   }
 }
 
-// ---- Step 3: crack the eggs ----
-constexpr int16_t kGaugeX = 20, kGaugeW = 200, kGaugeY = 260, kZoneX = 97, kZoneW = 46;
+// ---- Crack eggs ----
+constexpr int16_t kGaugeX = 20, kGaugeW = 200, kGaugeY = 260, kZoneX = 101, kZoneW = 38;
 
 // Repaints the part of the gauge in [x, x + w).
 void drawGaugePart(int16_t x, int16_t w) {
@@ -367,23 +704,22 @@ void drawGaugePart(int16_t x, int16_t w) {
 }
 
 void crackStep() {
-  startStep(2, "CRACK", "STOP ON GREEN");
   for (uint8_t i = 0; i < 12; i++) {  // bowl
     displayFillRect(50 + 4 * i, 180 + 5 * i, 140 - 8 * i, 5, TFT_BLUE);
   }
   displayFillRect(50, 176, 140, 4, TFT_WHITE);
   uint8_t yolks = 0;
-  for (uint8_t a = 0; a < kActions; a++) {
+  for (uint8_t a = 0; a < 3; a++) {
     displayFillRect(70, 70, 100, 70, kBg);
     drawItem(EGG, 120, 105);
     drawGaugePart(kGaugeX, kGaugeW);
     markerX = kGaugeX;
-    int8_t v = 4;
+    int8_t v = 5;
 
     bool good = false;
     unsigned long start = millis();
-    while (millis() - start < 4000) {
-      drawTimer(start, 4000);
+    while (millis() - start < 3500) {
+      drawTimer(start, 3500);
       int16_t x, y;
       if (tapped(x, y)) {
         int16_t mid = markerX + 3;
@@ -404,7 +740,7 @@ void crackStep() {
       }
       displayFillRect(83, 70, 31, 26, kBg);
       displayFillRect(127, 70, 31, 26, kBg);
-      displayFillCircle(75 + 30 * yolks++, 162, 13, TFT_YELLOW);
+      displayFillCircle(90 + 30 * yolks++, 162, 13, TFT_YELLOW);
     } else {  // smashed
       for (uint8_t i = 0; i < 14; i++) {
         displayFillRect(78 + random(76), 78 + random(52), 8, 6, i % 3 ? TFT_WHITE : TFT_YELLOW);
@@ -414,17 +750,17 @@ void crackStep() {
   }
 }
 
-// ---- Step 4: stir the rice ----
+// ---- Stir ----
 constexpr int16_t kPanX = 120, kPanY = 175, kPanR = 92;
 
-void drawPan() {
+void drawPan(uint16_t inside) {
   displayFillRect(205, kPanY - 9, 32, 18, kBrown);  // handle
   displayFillCircle(kPanX, kPanY, kPanR, TFT_BLACK);
-  displayFillCircle(kPanX, kPanY, kPanR - 10, TFT_DARKGREY);
+  displayFillCircle(kPanX, kPanY, kPanR - 10, inside);
 }
 
-// Rice and vegetables, turned by a quarter for each `turn`.
-void drawRice(uint8_t turn, bool erase) {
+// The food in the pan, turned by a quarter for each `turn`.
+void drawPieces(uint8_t turn, uint16_t erase) {
   static const int8_t at[][2] PROGMEM = {
       {0, -48}, {26, -36}, {46, -12}, {18, -14}, {38, 22},  {8, 30},   {-22, 42},
       {-46, 14}, {-30, -8}, {-40, -30}, {-14, -34}, {2, 2}, {24, 46}, {-18, 14},
@@ -436,17 +772,18 @@ void drawRice(uint8_t turn, bool erase) {
       dx = -dy;
       dy = old;
     }
-    uint16_t c = erase ? TFT_DARKGREY : i % 5 == 1 ? kOrange : i % 5 == 3 ? TFT_GREEN : TFT_WHITE;
+    uint16_t c = erase;
+    if (!erase) c = dish.bits[i % 3];
     displayFillCircle(kPanX + dx, kPanY + dy, 7, c);
   }
 }
 
-void stirStep() {
-  startStep(3, "STIR", "DRAW CIRCLES");
-  drawPan();
+void stirStep(uint8_t count) {
+  uint16_t inside = dish.pot;
+  drawPan(inside);
   uint8_t turn = 0;
-  drawRice(turn, false);
-  for (uint8_t a = 0; a < kActions; a++) {
+  drawPieces(turn, 0);
+  for (uint8_t a = 0; a < count; a++) {
     char buf[] = "TURN 1";
     buf[5] = '1' + a;
     displayFillRect(60, 64, 120, 16, kBg);
@@ -455,8 +792,8 @@ void stirStep() {
     // One full circle is four quarter steps the same way round.
     int8_t quarters = 0, last = -1;
     unsigned long start = millis();
-    while (millis() - start < 4000 && abs(quarters) < 4) {
-      drawTimer(start, 4000);
+    while (millis() - start < 3000 && abs(quarters) < 4) {
+      drawTimer(start, 3000);
       int16_t x, y;
       if (!readTouch(x, y)) {
         delay(10);
@@ -469,9 +806,9 @@ void stirStep() {
         int8_t d = (q - last) & 3;
         if (d != 2) {  // a jump to the opposite quarter is a bad reading
           quarters += d == 1 ? 1 : -1;
-          drawRice(turn, true);
+          drawPieces(turn, inside);
           turn += d;
-          drawRice(turn, false);
+          drawPieces(turn, 0);
         }
       }
       last = q;
@@ -481,33 +818,29 @@ void stirStep() {
   }
 }
 
-// ---- Step 5: fry the omelet ----
+// ---- Fry ----
 enum Doneness : uint8_t { RAW, READY, BURNT };
 uint8_t doneness;
 
-void drawOmelet(uint16_t color) {
-  displayFillCircle(kPanX, kPanY, 60, color);
-}
-
 void fryStep() {
-  startStep(4, "FRY", "TAP WHEN GOLD");
-  drawPan();
-  for (uint8_t a = 0; a < kActions; a++) {
+  bool meat = dish.meat;
+  drawPan(TFT_DARKGREY);
+  for (uint8_t a = 0; a < 3; a++) {
     doneness = RAW;
-    drawOmelet(kPale);
-    uint16_t turnsGold = random(1200, 2800), burns = turnsGold + 800;
+    displayFillCircle(kPanX, kPanY, 60, meat ? kPink : kPale);
+    uint16_t turnsReady = random(1200, 3000), burns = turnsReady + 650;
 
     bool good = false;
     unsigned long start = millis();
     while (millis() - start < burns + 900u) {
       unsigned long t = millis() - start;
       drawTimer(start, burns + 900u);
-      if (doneness == RAW && t >= turnsGold) {
+      if (doneness == RAW && t >= turnsReady) {
         doneness = READY;
-        drawOmelet(kGold);
+        displayFillCircle(kPanX, kPanY, 60, meat ? kMeat : kGold);
       } else if (doneness == READY && t >= burns) {
         doneness = BURNT;
-        drawOmelet(kBurnt);
+        displayFillCircle(kPanX, kPanY, 60, kBurnt);
       }
       int16_t x, y;
       if (tapped(x, y)) {
@@ -520,40 +853,122 @@ void fryStep() {
   }
 }
 
+// ---- Plate: drop each part while the spoon is over the plate ----
+constexpr int16_t kDropReach = 18, kSpoonY = 150;
+
+void plateStep() {
+  drawPlate();
+  displayFillRect(120 - kDropReach, kPlateY + 16, 2 * kDropReach, 5, TFT_DARKGREEN);
+  served = 0;
+  int8_t v = 5;
+  markerX = 30;
+  for (uint8_t a = 0; a < kParts; a++) {
+    bool good = false;
+    unsigned long start = millis();
+    while (millis() - start < 3500) {
+      drawTimer(start, 3500);
+      int16_t x, y;
+      if (tapped(x, y)) {
+        good = abs(markerX - 120) <= kDropReach;
+        break;
+      }
+      displayFillRect(markerX - 12, kSpoonY, 25, 14, kBg);
+      markerX += v;
+      if (markerX <= 20 || markerX >= 220) v = -v;
+      displayFillRect(markerX - 12, kSpoonY, 25, 8, TFT_DARKGREY);  // the spoon
+      displayFillRect(markerX - 2, kSpoonY + 8, 5, 6, TFT_DARKGREY);
+      delay(15);
+    }
+    if (good) {
+      served |= 1 << a;
+      drawPart(a);
+    } else {  // spilled beside the plate
+      for (uint8_t i = 0; i < 6; i++) {
+        displayFillRect(8 + random(20) + (i & 1) * 196, kPlateY + random(24), 7, 5, kBrown);
+      }
+    }
+    judge(good);
+  }
+  delay(600);
+}
+
 // ---- Screens ----
 void titleScreen() {
   clearScreen();
   drawCentered(34, "YUMMY", 5, TFT_RED);
   drawCentered(78, "CHEF", 5, kOrange);
   drawBear(120, 185, 1);
-  drawCentered(240, "OMELET RICE", 2, kBrown);
+  drawCentered(240, "20 DISHES", 2, kBrown);
   drawCentered(280, "TOUCH TO START", 2, TFT_BLACK);
   waitTap();
   randomSeed(micros());
 }
 
+void loadDish(uint8_t i) {
+  dishIndex = i;
+  memcpy_P(&dish, &kDishList[i], sizeof(dish));
+}
+
+// Deals the next dish: all twenty come up once before any repeats.
+void orderScreen() {
+  if (!bagLeft) {
+    for (uint8_t i = 0; i < kDishes; i++) bag[i] = i;
+    bagLeft = kDishes;
+  }
+  uint8_t pick = random(bagLeft);
+  // The last dish of one round must not open the next.
+  if (bagLeft == kDishes && bag[pick] == dishIndex) pick = (pick + 1) % kDishes;
+  loadDish(bag[pick]);
+  bag[pick] = bag[--bagLeft];
+
+  clearScreen();
+  drawCentered(50, "TODAY", 4, kBrown);
+  drawCentered(110, dish.name, 3, TFT_RED);
+  drawPlate();
+  for (uint8_t i = 0; i < kParts; i++) drawPart(i);
+  delay(2500);
+}
+
 void resultScreen() {
   clearScreen();
   drawBear(120, 76, score >= 70 ? 1 : score >= 40 ? 0 : 2);
-  displayFillCircle(120, 180, 60, TFT_DARKGREY);  // plate
-  displayFillCircle(120, 180, 57, TFT_WHITE);
-  for (int8_t dy = -24; dy <= 24; dy += 2) {  // the omelet, an oval
-    int16_t half = 44;
-    while ((int32_t)half * half * 576 > 1936L * (576 - dy * dy)) half--;
-    displayFillRect(120 - half, 180 + dy, 2 * half + 1, 2, TFT_YELLOW);
+  drawCentered(130, dish.name, 2, kBrown);
+  drawPlate();
+  for (uint8_t i = 0; i < kParts; i++) {
+    if (served & (1 << i)) drawPart(i);  // only what was really served
   }
-  for (uint8_t i = 0; i < 6; i++) {  // ketchup
-    displayFillRect(92 + 10 * i, i & 1 ? 172 : 184, 12, 5, TFT_RED);
-    if (i < 5) displayFillRect(101 + 10 * i, 172, 4, 17, TFT_RED);
-  }
-
   char buf[10] = "SCORE ";
   itoa(score, buf + 6, 10);
-  drawCentered(250, buf, 3, TFT_RED);
-  drawCentered(282, score == 100 ? "PERFECT" : score >= 70 ? "GREAT" : score >= 40 ? "NOT BAD" : "TRY AGAIN",
+  drawCentered(270, buf, 3, TFT_RED);
+  drawCentered(298, score == 100 ? "PERFECT" : score >= 70 ? "GREAT" : score >= 40 ? "NOT BAD" : "TRY AGAIN",
                2, kBrown);
   delay(1500);
   waitTap();
+}
+
+void cook() {
+  static const char *const names[] = {"BUY", "WASH", "KNEAD", "POUR", "CHOP",
+                                      "STIR", "CRACK", "FRY", "PLATE"};
+  static const char *const hints[] = {"BUY IN ORDER",  "RUB LEFT RIGHT", "RUB LEFT RIGHT",
+                                      "HOLD TO LINE",  "TAP THE LINE",   "DRAW CIRCLES",
+                                      "STOP ON GREEN", "TAP WHEN GOLD",  "DROP ON PLATE"};
+  score = 0;
+  for (uint8_t step = 0; step < kMaxSteps; step++) {
+    uint8_t mini = pgm_read_byte(&kRecipes[dish.kind][step].mini);
+    uint8_t count = pgm_read_byte(&kRecipes[dish.kind][step].count);
+    startStep(step, names[mini], mini == FRY && dish.meat ? "TAP WHEN BROWN" : hints[mini]);
+    switch (mini) {
+      case BUY: buyStep(); break;
+      case WASH: rubStep(false, count); break;
+      case KNEAD: rubStep(true, count); break;
+      case POUR: pourStep(); break;
+      case CHOP: chopStep(); break;
+      case STIR: stirStep(count); break;
+      case CRACK: crackStep(); break;
+      case FRY: fryStep(); break;
+      case PLATE: plateStep(); break;
+    }
+  }
 }
 
 void setup() {
@@ -562,11 +977,7 @@ void setup() {
 
 void loop() {
   titleScreen();
-  score = 0;
-  shopStep();
-  chopStep();
-  crackStep();
-  stirStep();
-  fryStep();
+  orderScreen();
+  cook();
   resultScreen();
 }

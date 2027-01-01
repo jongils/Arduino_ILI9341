@@ -27,7 +27,7 @@ below, not the others' portrait one:
 | Bowling | `firmware/examples/bowling` | Portrait | Ten-frame one-player bowling: tap to set ball position, tap again for direction; physics in `lane.cpp`, scoring in `score.cpp` |
 | Marbles | `firmware/examples/marbles` | Portrait | Knock marbles out of a ring, vs. CPU or two players; physics in `phys.cpp`; a person's shooter is deliberately heavier than the CPU's |
 | Vacuum | `firmware/examples/vacuum` | Portrait | Vacuum cleaner game: touch to drive, dock charges and sucks the bin into its box, touch-steered person empties the box |
-| Yummy Chef | `firmware/examples/cooking` | Portrait | Cooking game: five steps of four touch actions, 5 points each |
+| Yummy Chef | `firmware/examples/cooking` | Portrait | Cooking game: 20 dishes from a PROGMEM table, 25 touch actions each, 4 points apiece |
 
 (`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit` are landscape-orientation bring-up sketches, not part of

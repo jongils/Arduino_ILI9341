@@ -531,7 +531,10 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - `firmware/examples/cooking`, 세로 방향. 재료 고르기, 썰기, 달걀 깨기, 볶기,
   부치기 5단계 × 4번, 한 번에 5점.
 - PC에서 화면·터치를 흉내 내 확인: 모두 맞히면 100점, 안 하거나 틀리면 0점
-  (각 300판). 실기기는 업로드까지만 확인.
+  (각 300판). 첫 버전(오므라이스 1가지)은 실기기에서 동작 확인.
+- 이후 확장: 요리 20가지(`kDishList` 표), 요리당 25번 × 4점, 장보기 외우기,
+  문지르기·붓기·담기 추가. PC에서 20가지 모두 100점/0점, 20판 안에 중복 없음
+  확인. 확장판은 실기기에서 업로드까지만 확인.
 
 ---
 
@@ -1110,5 +1113,9 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - `firmware/examples/cooking`, portrait. Shop, chop, crack, stir, fry: five
   steps of four actions, 5 points each.
 - Simulated on PC with stubbed screen and touch: 100 when every action is
-  right, 0 when idle or wrong (300 runs each). On the board, only checked up to
-  a successful upload.
+  right, 0 when idle or wrong (300 runs each). The first version (omelet rice
+  only) was confirmed working on the board.
+- Then grew to 20 dishes (`kDishList` table), 25 actions of 4 points each, with
+  a memorized shopping list and rub, pour and plate games. Simulated: all 20
+  reach 100/0 and none repeats within 20 games. On the board this version was
+  only checked up to a successful upload.
