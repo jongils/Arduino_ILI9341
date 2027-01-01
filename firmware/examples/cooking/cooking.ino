@@ -597,41 +597,81 @@ void rubStep(bool knead, uint8_t count) {
 }
 
 // ---- Pour: hold to fill, let go on the line ----
-constexpr int16_t kGlassX = 70, kGlassY = 100, kGlassW = 100, kGlassH = 180, kTolerance = 8;
+constexpr int16_t kGlassX = 70, kGlassY = 100, kGlassW = 100, kGlassH = 180;
+// Stopping anywhere in the green band counts. It allows for the moment between
+// seeing the line reached and the finger coming off.
+constexpr int16_t kTolerance = 14;
+
+constexpr int16_t kStreamX = 118, kStreamTop = 78;
+
+// The jug above the glass: upright, or tipped to the left while pouring.
+void drawJug(bool tipped, uint16_t liquid) {
+  displayFillRect(108, 62, 104, 36, kBg);
+  if (tipped) {
+    for (uint8_t i = 0; i < 8; i++) {
+      displayFillRect(134 + 3 * i, 64 + 4 * i, 44, 4, TFT_DARKGREY);
+      if (i > 0 && i < 7) displayFillRect(138 + 3 * i, 64 + 4 * i, 36, 4, liquid);
+    }
+    displayFillRect(124, 68, 12, 7, TFT_DARKGREY);  // spout
+    displayFillRect(118, 72, 8, 8, TFT_DARKGREY);
+    displayFillRect(180, 66, 16, 4, TFT_BLACK);     // handle
+    displayFillRect(192, 66, 4, 20, TFT_BLACK);
+    displayFillRect(186, 82, 10, 4, TFT_BLACK);
+  } else {
+    displayFillRect(142, 66, 44, 31, TFT_DARKGREY);
+    displayFillRect(146, 74, 36, 19, liquid);
+    displayFillRect(126, 70, 16, 7, TFT_DARKGREY);  // spout
+    displayFillRect(186, 71, 14, 4, TFT_BLACK);     // handle
+    displayFillRect(196, 71, 4, 20, TFT_BLACK);
+    displayFillRect(186, 87, 14, 4, TFT_BLACK);
+  }
+}
 
 void pourStep() {
   uint16_t liquid = dish.pour;
   for (uint8_t a = 0; a < 3; a++) {
     level = 0;
     levelTarget = random(60, 150);
-    displayFillRect(kGlassX - 30, kGlassY - 10, kGlassW + 60, kGlassH + 20, kBg);
+    displayFillRect(kGlassX - 30, kGlassY - 2, kGlassW + 60, kGlassH + 12, kBg);
+    drawJug(false, liquid);
     displayFillRect(kGlassX - 4, kGlassY, 4, kGlassH + 4, TFT_DARKGREY);
     displayFillRect(kGlassX + kGlassW, kGlassY, 4, kGlassH + 4, TFT_DARKGREY);
     displayFillRect(kGlassX, kGlassY + kGlassH, kGlassW, 4, TFT_DARKGREY);
     int16_t lineY = kGlassY + kGlassH - levelTarget;
-    displayFillRect(kGlassX - 24, lineY - 1, 20, 3, TFT_BLACK);
-    displayFillRect(kGlassX + kGlassW + 4, lineY - 1, 20, 3, TFT_BLACK);
+    for (int16_t x = kGlassX - 24; x <= kGlassX + kGlassW + 4; x += kGlassW + 28) {
+      displayFillRect(x, lineY - kTolerance, 20, 2 * kTolerance + 1, TFT_GREEN);
+      displayFillRect(x, lineY - 1, 20, 3, TFT_BLACK);
+    }
 
     bool pouring = false;
     uint8_t lifted = 0;
     fingerDown = true;
     liftedSamples = 0;
     unsigned long start = millis();
-    while (millis() - start < 5000) {
-      drawTimer(start, 5000);
+    while (millis() - start < 7000) {
+      drawTimer(start, 7000);
       int16_t x, y;
       if (!pouring) {
         pouring = tapped(x, y);
+        if (pouring) {
+          drawJug(true, liquid);
+          displayFillRect(kStreamX, kStreamTop, 5, kGlassY + kGlassH - kStreamTop, liquid);
+        }
       } else {
         if (readTouch(x, y)) lifted = 0;
         else if (++lifted >= 3) break;  // let go
         if (!lifted) {
-          level += 2;
-          displayFillRect(kGlassX, kGlassY + kGlassH - level, kGlassW, 2, liquid);
+          level++;
+          displayFillRect(kGlassX, kGlassY + kGlassH - level, kGlassW, 1, liquid);
           if (level >= kGlassH) break;  // overflowed
         }
       }
       delay(15);
+    }
+    if (pouring) {  // stop the stream
+      int16_t surface = kGlassY + kGlassH - level;
+      drawJug(false, liquid);
+      displayFillRect(kStreamX, 98, 5, surface - 98, kBg);
     }
     judge(pouring && abs(level - levelTarget) <= kTolerance);
   }
