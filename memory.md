@@ -507,6 +507,15 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   공은 항상 전진하도록 수정.
 - 플래시 34%, SRAM 21%.
 
+### 18. marbles 예제: 구슬치기
+
+- `firmware/examples/marbles`, 세로 방향, 컴퓨터 상대/2인. 겨누고 힘 막대를
+  멈춰 쏜다.
+- 실기기에서 해 본 의견으로 난이도를 여러 번 조정. 마지막 조정(사람 구슬
+  2배 무게, 컴퓨터는 약한 힘) 결과는 따로 확인받지 않음.
+- 같은 무게의 구슬은 정면으로 맞으면 그 자리에 서므로, 사람 구슬을 무겁게 함.
+- PC 시험: 첫 샷 획득 비율 사람 65%(정확히 겨눈다고 가정), 컴퓨터 33%.
+
 ---
 
 ## English
@@ -1058,3 +1067,12 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - PC testing found that a ball nearly stopped by pins never ended the roll; the
   ball now always moves forward.
 - Flash 34%, SRAM 21%.
+
+### 18. marbles example: knock marbles out of a ring
+
+- `firmware/examples/marbles`, portrait, vs. CPU or two players. Aim, then stop
+  the power gauge.
+- Difficulty was adjusted several times from play on the real board. The last
+  change (heavy shooter for people, weak CPU shots) has not been confirmed.
+- Equal-mass marbles stop dead on a head-on hit, hence the heavier shooter.
+- PC test, first-shot capture: 65% for a person (assuming exact aim), 33% CPU.

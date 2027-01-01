@@ -13,8 +13,8 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 
 ### 앱 목록
 
-`firmware/examples/` 아래의 독립 앱 7종입니다(각자 별도 스케치, 자체
-`display.h`/`.cpp` 포함). 6개는 세로 방향으로 보정값을 공유하고,
+`firmware/examples/` 아래의 독립 앱 8종입니다(각자 별도 스케치, 자체
+`display.h`/`.cpp` 포함). 7개는 세로 방향으로 보정값을 공유하고,
 페인트는 가로 방향으로 축이 뒤바뀐 별도의 터치 보정값을 씁니다:
 
 | 앱 | 경로 | 방향 | 설명 |
@@ -26,6 +26,7 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 | 페인트 (Paint) | `firmware/examples/paint_touch_demo` | 가로 | 터치로 그림 그리기 — 좌측 세로 팔레트, 캔버스에 그리기/지우기 |
 | 오목 (Gomoku) | `firmware/examples/gomoku` | 세로 | 15×15 오목, 1인(컴퓨터 대전)/2인 선택 — 터치로 자리 선택 후 OK, 무르기/새 게임 |
 | 볼링 (Bowling) | `firmware/examples/bowling` | 세로 | 10프레임 1인용 볼링 — 터치로 위치와 방향 정하기 |
+| 구슬치기 (Marbles) | `firmware/examples/marbles` | 세로 | 원 안의 구슬을 쳐서 따먹기 — 컴퓨터 상대 또는 2인 |
 
 (`firmware/ili9341_shield`와 `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit`는 가로 방향 브링업용 참고 스케치로, 위 앱
@@ -150,8 +151,8 @@ touch input (see **Status** below).
 
 ### App list
 
-Seven standalone apps (separate sketches under `firmware/examples/`, each with its
-own `display.h`/`.cpp`). Six share a portrait board/touch calibration; Paint is
+Eight standalone apps (separate sketches under `firmware/examples/`, each with its
+own `display.h`/`.cpp`). Seven share a portrait board/touch calibration; Paint is
 landscape and uses its own swapped-axis calibration instead:
 
 | App | Path | Orientation | What it does |
@@ -163,6 +164,7 @@ landscape and uses its own swapped-axis calibration instead:
 | Paint | `firmware/examples/paint_touch_demo` | Landscape | Touch finger-painting - a vertical color palette down the left edge, draw/erase on the canvas |
 | Gomoku | `firmware/examples/gomoku` | Portrait | Five-in-a-row on 15x15, vs. CPU or two players - tap to select, OK to place, undo/new game |
 | Bowling | `firmware/examples/bowling` | Portrait | Ten-frame one-player bowling - tap to set position, then direction |
+| Marbles | `firmware/examples/marbles` | Portrait | Knock marbles out of a ring to win them - vs. CPU or two players |
 
 (`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit` are landscape-orientation bring-up reference
