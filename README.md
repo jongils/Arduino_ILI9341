@@ -65,7 +65,8 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 - `firmware/examples/gomoku`: **실제 하드웨어로 검증 완료** — 세로
   방향 15×15 오목(1인/2인 선택, 1인은 흑/백 선택 후 패턴 점수 방식
   컴퓨터와 대전. 터치로 자리 선택 후 OK 또는 재터치로 착수, UNDO, 두 번
-  눌러야 메뉴로 가는 NEW, 5개 이상이면 승리, 금수 없음).
+  눌러야 메뉴로 가는 NEW, 5개 이상이면 승리, 금수 없음). AI 난이도 조정
+  기록: [`docs/gomoku-ai.md`](docs/gomoku-ai.md).
 - **남은 이슈**: 화면 가장자리의 미세한 깜빡임이 `firmware/ili9341_shield`,
   `sand_timer`에서 나타나며 원인 미확인 (핵심 기능에는 영향 없음).
   `sand_timer`, `calculator`, `car_game`, `car_dealer` 모두 화면
@@ -207,7 +208,7 @@ sketches, not part of this app list.)
   five-in-a-row on 15x15, one player (choose black or white against a
   pattern-scoring CPU) or two (tap to select, OK or tap again to place,
   UNDO, a two-tap NEW back to the menu, five or more wins, no forbidden
-  moves).
+  moves). AI difficulty history: [`docs/gomoku-ai.md`](docs/gomoku-ai.md).
 - **Remaining issue**: a very thin flickering line at the screen edge
   appears in both `firmware/ili9341_shield` and `sand_timer`, root cause
   unknown (doesn't affect core functionality). `sand_timer`, `calculator`,

@@ -123,6 +123,7 @@ though the physical LED doesn't currently respond, since the mod hasn't been don
 - `docs/known-issues.md` — the full display-corruption and touch-detection
   investigations, including hypotheses that were later proven wrong (kept for
   the record, clearly marked).
+- `docs/gomoku-ai.md` — gomoku CPU difficulty steps, their parameters and PC test results.
 - `memory.md` — chronological log of what's been built and verified on real
   hardware, one numbered section per milestone; the README's Status section and
   Session Log are a condensed version of this.

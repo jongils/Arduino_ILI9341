@@ -495,6 +495,8 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - 초보자용으로 추가 하향: 수비 생략 2번 중 1번, 수비 가중치 1/4, 무작위 변화
   최대 +100%. PC 시험에서 직전 AI 상대로 200판 중 흑 88승, 백 34승, 열린 3은
   1000번 중 492번 막음.
+- 한 단계 더 하향(수비 4번 중 1번, 무작위 +200%). 단계별 파라미터 표는
+  `docs/gomoku-ai.md`.
 
 ---
 
@@ -1036,3 +1038,5 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - Made easier again for beginners: defense skipped 1 turn in 2 and weighted
   1/4, noise up to +100%. On a PC, against the previous version: 88 of 200
   wins as black, 34 as white; an open three was blocked 492 of 1000 times.
+- Lowered once more (alert 1 turn in 4, noise up to +200%). Parameter table per
+  step: `docs/gomoku-ai.md`.
