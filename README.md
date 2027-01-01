@@ -13,8 +13,8 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 
 ### 앱 목록
 
-`firmware/examples/` 아래의 독립 앱 6종입니다(각자 별도 스케치, 자체
-`display.h`/`.cpp` 포함). 5개는 세로 방향으로 보정값을 공유하고,
+`firmware/examples/` 아래의 독립 앱 7종입니다(각자 별도 스케치, 자체
+`display.h`/`.cpp` 포함). 6개는 세로 방향으로 보정값을 공유하고,
 페인트는 가로 방향으로 축이 뒤바뀐 별도의 터치 보정값을 씁니다:
 
 | 앱 | 경로 | 방향 | 설명 |
@@ -25,6 +25,7 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 | 중고차 매장 (Car Dealer) | `firmware/examples/car_dealer` | 세로 | 5×15 그리드의 중고차 매장 게임, 이 프로젝트 최초로 직접 만든 영문 텍스트 폰트 사용 |
 | 페인트 (Paint) | `firmware/examples/paint_touch_demo` | 가로 | 터치로 그림 그리기 — 좌측 세로 팔레트, 캔버스에 그리기/지우기 |
 | 오목 (Gomoku) | `firmware/examples/gomoku` | 세로 | 15×15 오목, 1인(컴퓨터 대전)/2인 선택 — 터치로 자리 선택 후 OK, 무르기/새 게임 |
+| 볼링 (Bowling) | `firmware/examples/bowling` | 세로 | 10프레임 1인용 볼링 — 터치로 위치와 방향 정하기 |
 
 (`firmware/ili9341_shield`와 `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit`는 가로 방향 브링업용 참고 스케치로, 위 앱
@@ -67,6 +68,8 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
   컴퓨터와 대전. 터치로 자리 선택 후 OK 또는 재터치로 착수, UNDO, 두 번
   눌러야 메뉴로 가는 NEW, 5개 이상이면 승리, 금수 없음). AI 난이도 조정
   기록: [`docs/gomoku-ai.md`](docs/gomoku-ai.md).
+- `firmware/examples/bowling`: **실제 하드웨어로 검증 완료** — 10프레임
+  1인용 볼링(핀 충돌 물리, 스트라이크/스페어 점수).
 - **남은 이슈**: 화면 가장자리의 미세한 깜빡임이 `firmware/ili9341_shield`,
   `sand_timer`에서 나타나며 원인 미확인 (핵심 기능에는 영향 없음).
   `sand_timer`, `calculator`, `car_game`, `car_dealer` 모두 화면
@@ -147,8 +150,8 @@ touch input (see **Status** below).
 
 ### App list
 
-Six standalone apps (separate sketches under `firmware/examples/`, each with its
-own `display.h`/`.cpp`). Five share a portrait board/touch calibration; Paint is
+Seven standalone apps (separate sketches under `firmware/examples/`, each with its
+own `display.h`/`.cpp`). Six share a portrait board/touch calibration; Paint is
 landscape and uses its own swapped-axis calibration instead:
 
 | App | Path | Orientation | What it does |
@@ -159,6 +162,7 @@ landscape and uses its own swapped-axis calibration instead:
 | Car Dealer | `firmware/examples/car_dealer` | Portrait | Used-car-lot game over a 5x15 grid - the first app with real text, via a hand-authored 5x7 font |
 | Paint | `firmware/examples/paint_touch_demo` | Landscape | Touch finger-painting - a vertical color palette down the left edge, draw/erase on the canvas |
 | Gomoku | `firmware/examples/gomoku` | Portrait | Five-in-a-row on 15x15, vs. CPU or two players - tap to select, OK to place, undo/new game |
+| Bowling | `firmware/examples/bowling` | Portrait | Ten-frame one-player bowling - tap to set position, then direction |
 
 (`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit` are landscape-orientation bring-up reference
@@ -209,6 +213,8 @@ sketches, not part of this app list.)
   pattern-scoring CPU) or two (tap to select, OK or tap again to place,
   UNDO, a two-tap NEW back to the menu, five or more wins, no forbidden
   moves). AI difficulty history: [`docs/gomoku-ai.md`](docs/gomoku-ai.md).
+- `firmware/examples/bowling`: **verified on real hardware** - ten-frame
+  one-player bowling with pin collisions and strike/spare scoring.
 - **Remaining issue**: a very thin flickering line at the screen edge
   appears in both `firmware/ili9341_shield` and `sand_timer`, root cause
   unknown (doesn't affect core functionality). `sand_timer`, `calculator`,

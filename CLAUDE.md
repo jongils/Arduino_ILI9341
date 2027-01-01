@@ -11,8 +11,8 @@ English below it); keep both in sync when editing it.
 
 ## App list
 
-Six standalone apps live under `firmware/examples/`, each its own sketch with its
-own `display.h`/`.cpp` copy (see below for why they don't share one). Five are
+Seven standalone apps live under `firmware/examples/`, each its own sketch with its
+own `display.h`/`.cpp` copy (see below for why they don't share one). Six are
 portrait; Paint is landscape and uses the swapped touch-axis calibration documented
 below, not the others' portrait one:
 
@@ -24,6 +24,7 @@ below, not the others' portrait one:
 | Car Dealer | `firmware/examples/car_dealer` | Portrait | Used-car-lot game over a 5x15 grid; first app with real text (hand-authored 5x7 font) |
 | Paint | `firmware/examples/paint_touch_demo` | Landscape | Touch finger-painting: a vertical color palette down the left edge, draw/erase on the canvas |
 | Gomoku | `firmware/examples/gomoku` | Portrait | Five-in-a-row on 15x15, against a pattern-scoring CPU (`ai.cpp`) or two players: tap to select, OK (or tap again) to place, undo/new game |
+| Bowling | `firmware/examples/bowling` | Portrait | Ten-frame one-player bowling: tap to set ball position, tap again for direction; physics in `lane.cpp`, scoring in `score.cpp` |
 
 (`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit` are landscape-orientation bring-up sketches, not part of

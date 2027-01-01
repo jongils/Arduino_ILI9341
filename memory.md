@@ -498,6 +498,15 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - 한 단계 더 하향(수비 4번 중 1번, 무작위 +200%). 단계별 파라미터 표는
   `docs/gomoku-ai.md`.
 
+### 17. bowling 예제: 10프레임 볼링 (완전히 동작 확인됨)
+
+- `firmware/examples/bowling`, 세로 방향. 터치 두 번(위치, 방향)으로 투구.
+- `lane.cpp`(원 충돌 물리), `score.cpp`(점수)는 Arduino에 의존하지 않아 PC
+  시험 가능.
+- PC 시험에서 공이 핀에 밀려 거의 멈추면 투구가 끝나지 않는 문제를 발견해,
+  공은 항상 전진하도록 수정.
+- 플래시 34%, SRAM 21%.
+
 ---
 
 ## English
@@ -1040,3 +1049,12 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   wins as black, 34 as white; an open three was blocked 492 of 1000 times.
 - Lowered once more (alert 1 turn in 4, noise up to +200%). Parameter table per
   step: `docs/gomoku-ai.md`.
+
+### 17. bowling example: ten-frame bowling (fully confirmed working)
+
+- `firmware/examples/bowling`, portrait. Two taps per roll (position, direction).
+- `lane.cpp` (circle collisions) and `score.cpp` have no Arduino dependency and
+  can be tested on a PC.
+- PC testing found that a ball nearly stopped by pins never ended the roll; the
+  ball now always moves forward.
+- Flash 34%, SRAM 21%.
