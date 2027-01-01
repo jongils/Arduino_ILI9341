@@ -596,7 +596,7 @@ void rubStep(bool knead, uint8_t count) {
   }
 }
 
-// ---- Pour: hold to fill, let go on the line ----
+// ---- Pour: hold to fill up to the line, then press ENTER ----
 constexpr int16_t kGlassX = 70, kGlassY = 100, kGlassW = 100, kGlassH = 180;
 // Stopping anywhere in the green band counts. It allows for the moment between
 // seeing the line reached and the finger coming off.
@@ -627,6 +627,10 @@ void drawJug(bool tipped, uint16_t liquid) {
   }
 }
 
+constexpr int16_t kEnterX = 175, kEnterY = 252, kEnterW = 62, kEnterH = 44;
+
+bool onEnter(int16_t x, int16_t y) { return x >= kEnterX - 4 && y >= kEnterY - 6; }
+
 void pourStep() {
   uint16_t liquid = dish.pour;
   for (uint8_t a = 0; a < 3; a++) {
@@ -643,37 +647,43 @@ void pourStep() {
       displayFillRect(x, lineY - 1, 20, 3, TFT_BLACK);
     }
 
+    displayFillRect(kEnterX, kEnterY, kEnterW, kEnterH, TFT_DARKGREEN);
+    drawText(kEnterX + 2, kEnterY + 15, "ENTER", 2, TFT_WHITE);
+
+    // Letting go only pauses the pour; ENTER is what gets it judged.
     bool pouring = false;
     uint8_t lifted = 0;
     fingerDown = true;
     liftedSamples = 0;
     unsigned long start = millis();
-    while (millis() - start < 7000) {
-      drawTimer(start, 7000);
+    while (millis() - start < 12000 && level < kGlassH) {  // full = overflowed
+      drawTimer(start, 12000);
       int16_t x, y;
-      if (!pouring) {
-        pouring = tapped(x, y);
-        if (pouring) {
+      // A new touch on the button, so a finger sliding over it does not count.
+      if (tapped(x, y) && onEnter(x, y) && level > 0) break;
+
+      if (readTouch(x, y) && !onEnter(x, y)) {
+        lifted = 0;
+        if (!pouring) {
+          pouring = true;
           drawJug(true, liquid);
-          displayFillRect(kStreamX, kStreamTop, 5, kGlassY + kGlassH - kStreamTop, liquid);
+          int16_t surface = kGlassY + kGlassH - level;
+          displayFillRect(kStreamX, kStreamTop, 5, surface - kStreamTop, liquid);
         }
-      } else {
-        if (readTouch(x, y)) lifted = 0;
-        else if (++lifted >= 3) break;  // let go
-        if (!lifted) {
-          level++;
-          displayFillRect(kGlassX, kGlassY + kGlassH - level, kGlassW, 1, liquid);
-          if (level >= kGlassH) break;  // overflowed
-        }
+        level++;
+        displayFillRect(kGlassX, kGlassY + kGlassH - level, kGlassW, 1, liquid);
+      } else if (pouring && ++lifted >= 3) {  // stop the stream
+        pouring = false;
+        drawJug(false, liquid);
+        displayFillRect(kStreamX, 98, 5, kGlassY + kGlassH - level - 98, kBg);
       }
       delay(15);
     }
-    if (pouring) {  // stop the stream
-      int16_t surface = kGlassY + kGlassH - level;
+    if (pouring) {
       drawJug(false, liquid);
-      displayFillRect(kStreamX, 98, 5, surface - 98, kBg);
+      displayFillRect(kStreamX, 98, 5, kGlassY + kGlassH - level - 98, kBg);
     }
-    judge(pouring && abs(level - levelTarget) <= kTolerance);
+    judge(abs(level - levelTarget) <= kTolerance);
   }
 }
 
@@ -990,7 +1000,7 @@ void cook() {
   static const char *const names[] = {"BUY", "WASH", "KNEAD", "POUR", "CHOP",
                                       "STIR", "CRACK", "FRY", "PLATE"};
   static const char *const hints[] = {"BUY IN ORDER",  "RUB LEFT RIGHT", "RUB LEFT RIGHT",
-                                      "HOLD TO LINE",  "TAP THE LINE",   "DRAW CIRCLES",
+                                      "FILL AND ENTER",  "TAP THE LINE",   "DRAW CIRCLES",
                                       "STOP ON GREEN", "TAP WHEN GOLD",  "DROP ON PLATE"};
   score = 0;
   for (uint8_t step = 0; step < kMaxSteps; step++) {
