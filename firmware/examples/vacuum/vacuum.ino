@@ -1,11 +1,18 @@
 // Robot-style vacuum cleaner game, portrait.
 //
 // Touch the floor (tap or drag) and the vacuum drives there, sucking up the
-// dust it passes over. Moving uses battery and dust fills the bin. Parked on
+// dust it passes over. The battery lasts 45 seconds off the dock, and
+// dust fills the bin. Parked on
 // the dock it recharges and the dock sucks the bin empty into its dust box.
 // When that box is full a person appears: touches now steer the person, who
 // has to fetch the box from the dock, tip it into the trash can and put it
 // back.
+//
+// Clearing the floor and recharging advances a level: furniture gets in the
+// way from level 2, and from level 4 a cat wanders about shedding dust. It
+// also chases the vacuum, and drains the battery while biting it. A flat
+// battery restarts the level. Bumping furniture costs charge: green a little,
+// yellow more, red a lot.
 
 #include "display.h"
 #include <TouchScreen.h>
@@ -44,8 +51,10 @@ constexpr uint8_t kDustCount = 90;
 constexpr uint8_t kBinSize = 60;
 constexpr uint8_t kBoxSize = 60;  // the dock's dust box
 constexpr uint8_t kPerTick = 3;   // specks the dock sucks out at a time
-constexpr int16_t kBatteryFull = 4800;  // pixels of driving
+// Battery charge is counted in tenths of a second away from the dock.
+constexpr int16_t kBatteryFull = 450;  // 45 seconds
 constexpr int16_t kStep = 3;
+constexpr int16_t kDustClear = 18;  // no dust this close to furniture
 constexpr int16_t kManW = 16, kManH = 26;
 
 struct Speck {
@@ -54,6 +63,7 @@ struct Speck {
 };
 Speck dust[kDustCount];
 uint8_t dustLeft, bin, box;
+uint8_t boxAtStart;  // what the dock's box held when the level began
 
 // The person who empties the dock's box.
 enum ManState : uint8_t { MAN_AWAY, MAN_FETCH, MAN_TO_TRASH, MAN_RETURN };
@@ -64,7 +74,40 @@ int16_t vacX, vacY, targetX, targetY;
 int8_t halfWidth[kR + 1];  // of the round body, per row from the center
 unsigned long lastServiceMs, lastStepMs;  // charging, driving
 
-// ---- 5x7 font: A-Z then 0-9. ----
+// ---- Levels ----
+struct Level {
+  uint8_t dust;
+  uint8_t furniture;  // how many of kFurniture are placed
+  bool cat;
+};
+const Level kLevels[] = {
+    {50, 0, false}, {60, 3, false}, {70, 5, false}, {70, 3, true}, {80, 5, true},
+};
+constexpr uint8_t kLevelCount = sizeof(kLevels) / sizeof(kLevels[0]);
+uint8_t level = 0;  // index; the last level repeats
+
+// Gaps between pieces and to the walls are wider than the vacuum.
+struct Box {
+  uint8_t x;
+  int16_t y;
+  uint8_t w, h;
+  uint16_t color;
+};
+// The color tells how much a bump costs.
+const Box kFurniture[] = {
+    {50, 90, 40, 30, TFT_YELLOW}, {160, 80, 30, 30, TFT_GREEN}, {95, 165, 55, 26, TFT_RED},
+    {36, 214, 28, 28, TFT_GREEN}, {180, 210, 26, 26, TFT_RED},
+};
+unsigned long bumpShownUntil;
+const char *bumpText;
+
+constexpr int16_t kCatW = 16, kCatH = 14;
+constexpr uint8_t kCatDrops = 15;  // specks shed per level
+int16_t catX, catY, catTargetX, catTargetY;
+uint8_t catDrops;
+unsigned long catCalmUntil;  // no chasing or biting before this
+
+// ---- 5x7 font: A-Z, 0-9, then %. ----
 const uint8_t kGlyphs[][7] PROGMEM = {
     {14,17,17,31,17,17,17},  // A
     {30,17,17,30,17,17,30},  // B
@@ -102,6 +145,7 @@ const uint8_t kGlyphs[][7] PROGMEM = {
     {31,1,2,4,8,8,8},  // 7
     {14,17,17,14,17,17,14},  // 8
     {14,17,17,15,1,2,12},  // 9
+    {25,26,2,4,8,11,19},  // %
 };
 
 void drawText(int16_t x, int16_t y, const char *s, uint8_t scale, uint16_t color) {
@@ -109,6 +153,7 @@ void drawText(int16_t x, int16_t y, const char *s, uint8_t scale, uint16_t color
     int8_t g = -1;
     if (*s >= 'A' && *s <= 'Z') g = *s - 'A';
     else if (*s >= '0' && *s <= '9') g = 26 + *s - '0';
+    else if (*s == '%') g = 36;
     if (g < 0) continue;  // space
     for (uint8_t row = 0; row < 7; row++) {
       uint8_t bits = pgm_read_byte(&kGlyphs[g][row]);
@@ -172,6 +217,13 @@ void drawVacuum() {
   displayFillCircle(vacX, vacY, 4, light);
 }
 
+void drawFurniture(uint8_t i) {
+  const Box &b = kFurniture[i];
+  displayFillRect(b.x, b.y, b.w, b.h, b.color);
+  displayDrawRect(b.x, b.y, b.w, b.h, TFT_BLACK);
+  displayDrawRect(b.x + 4, b.y + 4, b.w - 8, b.h - 8, TFT_BLACK);
+}
+
 // Restores the floor where the vacuum was but no longer is. Only those
 // slivers are repainted, which keeps the moving body from flickering.
 void eraseTrail(int16_t oldX, int16_t oldY) {
@@ -226,23 +278,49 @@ void showMessage(const char *s, uint16_t color) {
   static const char *shown = nullptr;
   if (s == shown) return;  // avoid repainting every frame
   shown = s;
-  displayFillRect(152, kBorder, 240 - kBorder - 152, kFloorTop - kBorder, TFT_BLACK);
-  drawText(157, 19, s, 1, color);
+  displayFillRect(152, 16, 240 - kBorder - 152, kFloorTop - 16, TFT_BLACK);
+  drawText(157, 23, s, 1, color);
 }
 
 // ---- Game ----
+// The piece of furniture within `margin` of (x, y), or -1.
+int8_t furnitureAt(int16_t x, int16_t y, int16_t margin) {
+  for (uint8_t i = 0; i < kLevels[level].furniture; i++) {
+    const Box &b = kFurniture[i];
+    if (x >= b.x - margin && x < b.x + b.w + margin && y >= b.y - margin &&
+        y < b.y + b.h + margin) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+// Where the vacuum's center may not go.
+bool blocked(int16_t x, int16_t y) {
+  return (x > kLimitX && y > kLimitY) || furnitureAt(x, y, kR) >= 0;
+}
+
+bool dustAllowed(int16_t x, int16_t y) {
+  if (x < 8 || x >= 232 || y < kFloorTop + 6 || y >= 312) return false;
+  if (x < kDockLeft + kDockSize + 6 && y > kDockTop - 6) return false;
+  if (x > kTrashLeft - 6 && y > kTrashTop - 6) return false;
+  // Kept well clear of furniture, so cleaning never calls for brushing it.
+  return furnitureAt(x, y, kDustClear) < 0 && !underVacuum(x, y);
+}
+
 void scatterDust() {
+  dustLeft = kLevels[level].dust;
   for (uint8_t i = 0; i < kDustCount; i++) {
+    dust[i].x = 0;
+    if (i >= dustLeft) continue;
     int16_t x, y;
     do {
       x = random(8, 232);
       y = random(kFloorTop + 6, 312);
-    } while ((x < kDockLeft + kDockSize + 6 && y > kDockTop - 6) ||
-             (x > kTrashLeft - 6 && y > kTrashTop - 6) || underVacuum(x, y));
+    } while (!dustAllowed(x, y));
     dust[i] = {(uint8_t)x, (uint8_t)((y - kFloorTop) / 2)};
     drawSpeck(i);
   }
-  dustLeft = kDustCount;
 }
 
 bool docked() { return abs(vacX - kHomeX) <= 2 && abs(vacY - kHomeY) <= 2; }
@@ -268,14 +346,69 @@ bool overlaps(int16_t x, int16_t y, int16_t w, int16_t h, int16_t left, int16_t 
 }
 
 // Redraws whatever belongs in a rectangle that the person walked across.
+void drawCat() {
+  if (!kLevels[level].cat) return;
+  displayFillRect(catX + 1, catY + 5, 11, 7, TFT_BLACK);  // body
+  displayFillRect(catX + 9, catY + 2, 7, 6, TFT_BLACK);   // head
+  displayFillRect(catX + 9, catY, 2, 2, TFT_BLACK);       // ears
+  displayFillRect(catX + 14, catY, 2, 2, TFT_BLACK);
+  displayFillRect(catX, catY + 1, 2, 5, TFT_BLACK);       // tail
+  displayFillRect(catX + 2, catY + 12, 2, 2, TFT_BLACK);  // legs
+  displayFillRect(catX + 9, catY + 12, 2, 2, TFT_BLACK);
+  displayFillRect(catX + 11, catY + 4, 1, 1, TFT_YELLOW);  // eyes
+  displayFillRect(catX + 13, catY + 4, 1, 1, TFT_YELLOW);
+}
+
 void restoreRect(int16_t x, int16_t y, int16_t w, int16_t h) {
   displayFillRect(x, y, w, h, kFloor);
   for (uint8_t i = 0; i < kDustCount; i++) {
     if (dust[i].x && overlaps(x, y, w, h, speckX(i) - 1, speckY(i) - 1, 3, 3)) drawSpeck(i);
   }
+  for (uint8_t i = 0; i < kLevels[level].furniture; i++) {
+    const Box &b = kFurniture[i];
+    if (overlaps(x, y, w, h, b.x, b.y, b.w, b.h)) drawFurniture(i);
+  }
   if (overlaps(x, y, w, h, kDockLeft, kDockTop, kDockSize, kDockSize)) drawDock();
   if (overlaps(x, y, w, h, kTrashLeft, kTrashTop, kDockSize, kDockSize)) drawTrashCan();
   if (overlaps(x, y, w, h, vacX - kR, vacY - kR, 2 * kR + 1, 2 * kR + 1)) drawVacuum();
+  if (kLevels[level].cat && overlaps(x, y, w, h, catX, catY, kCatW, kCatH)) drawCat();
+}
+
+// ---- Cat ----
+void moveCat() {
+  static unsigned long lastMs = 0;
+  if (!kLevels[level].cat || millis() - lastMs < 70) return;
+  lastMs = millis();
+
+  if (catX == catTargetX && catY == catTargetY) {
+    if (millis() >= catCalmUntil && random(2) == 0 && !docked()) {  // go for the vacuum
+      catTargetX = constrain(vacX - kCatW / 2, kBorder, 240 - kBorder - kCatW - 1);
+      catTargetY = constrain(vacY - kCatH / 2, kFloorTop, kDockTop - kCatH - 1);
+    } else {
+      catTargetX = random(kBorder, 240 - kBorder - kCatW);
+      catTargetY = random(kFloorTop, kDockTop - kCatH);
+    }
+    // Arriving somewhere, it sometimes leaves a speck behind.
+    int16_t x = catX + 2, y = catY + kCatH + 2;
+    if (catDrops && dustAllowed(x, y)) {
+      for (uint8_t i = 0; i < kDustCount; i++) {
+        if (dust[i].x) continue;
+        dust[i] = {(uint8_t)x, (uint8_t)((y - kFloorTop) / 2)};
+        drawSpeck(i);
+        dustLeft++;
+        catDrops--;
+        break;
+      }
+    }
+  }
+  int16_t oldX = catX, oldY = catY;
+  int16_t newX = oldX + constrain(catTargetX - oldX, -3, 3);
+  int16_t newY = oldY + constrain(catTargetY - oldY, -3, 3);
+  catX = -100;  // out of the way, so restoreRect does not paint it back
+  restoreRect(oldX, oldY, kCatW, kCatH);
+  catX = newX;
+  catY = newY;
+  drawCat();
 }
 
 // ---- The person who empties the bin ----
@@ -363,39 +496,67 @@ void readTarget() {
   if (targetX > kLimitX && targetY > kLimitY) targetY = kLimitY;
 }
 
+// The vacuum ran into a piece of furniture. Pushing or sliding along it
+// counts once; it has to come away for half a second to be charged again.
+void bump(uint8_t i) {
+  static uint8_t lastPiece = 255;
+  static unsigned long lastContactMs = 0;
+  bool again = i != lastPiece || millis() - lastContactMs > 500;
+  lastPiece = i;
+  lastContactMs = millis();
+  if (!again) return;
+
+  uint16_t color = kFurniture[i].color;
+  int16_t cost;  // share of a full battery
+  if (color == TFT_GREEN) {
+    cost = kBatteryFull * 2L / 100;
+    bumpText = "BUMP 2%";
+  } else if (color == TFT_YELLOW) {
+    cost = kBatteryFull * 8L / 100;
+    bumpText = "BUMP 8%";
+  } else {
+    cost = kBatteryFull * 10L / 100;
+    bumpText = "BUMP 10%";
+  }
+  battery = max(0, battery - cost);
+  bumpShownUntil = millis() + 1200;
+  drawBattery();
+  drawVacuum();
+}
+
 void drive() {
   int16_t dx = targetX - vacX, dy = targetY - vacY;
   if (dx == 0 && dy == 0) return;
-  // A flat battery still crawls, so the vacuum can always get home.
-  int16_t step = battery > 0 ? kStep : 1;
+  int16_t step = kStep;
   int16_t oldX = vacX, oldY = vacY;
   float d = sqrt((float)dx * dx + (float)dy * dy);
-  if (d <= step) {
-    vacX = targetX;
-    vacY = targetY;
-  } else {
-    vacX += lround(dx * step / d);
-    vacY += lround(dy * step / d);
+  int16_t nx = targetX, ny = targetY;
+  if (d > step) {
+    nx = vacX + lround(dx * step / d);
+    ny = vacY + lround(dy * step / d);
   }
-  // Slide along the trash can instead of driving into it.
-  if (vacX > kLimitX && vacY > kLimitY) {
-    if (vacY - kLimitY <= vacX - kLimitX) {
-      vacY = kLimitY;
-      vacX = max((int16_t)(oldX - step), targetX);
+  if (blocked(nx, ny)) {  // slide along whatever is in the way
+    int8_t hit = furnitureAt(nx, ny, kR);
+    if (hit >= 0) bump(hit);
+    int16_t sx = vacX + constrain(dx, -step, step);
+    int16_t sy = vacY + constrain(dy, -step, step);
+    if (sx != vacX && !blocked(sx, vacY)) {
+      nx = sx;
+      ny = vacY;
+    } else if (sy != vacY && !blocked(vacX, sy)) {
+      nx = vacX;
+      ny = sy;
     } else {
-      vacX = kLimitX;
-      vacY = max((int16_t)(oldY - step), targetY);
+      return;  // stuck: the player has to steer around
     }
   }
-  if (battery > 0) {
-    battery = max(0, battery - step);
-    if (battery % 48 < kStep) drawBattery();
-  }
+  vacX = nx;
+  vacY = ny;
   eraseTrail(oldX, oldY);
   // Bring back the dock's artwork as the vacuum uncovers it.
   if (oldX - kR < kDockLeft + kDockSize && oldY + kR >= kDockTop) drawDock();
   drawVacuum();
-  if (battery > 0) suck();  // no power, no suction
+  suck();
 }
 
 // On the dock the battery fills and the bin is sucked into the dock's box.
@@ -403,7 +564,7 @@ void service() {
   if (millis() - lastServiceMs < 60) return;
   lastServiceMs = millis();
   if (battery < kBatteryFull) {
-    battery = min(kBatteryFull, battery + 80);
+    battery = min(kBatteryFull, battery + 8);  // full in about 3.5s
     drawBattery();
     drawVacuum();
   }
@@ -423,6 +584,37 @@ void service() {
   }
 }
 
+// Level number, above the status message.
+void drawLevelNumber() {
+  char buf[10] = "LEVEL ";
+  itoa(level + 1, buf + 6, 10);
+  displayFillRect(152, kBorder, 240 - kBorder - 152, 13, TFT_BLACK);
+  drawText(157, 7, buf, 1, TFT_YELLOW);
+}
+
+// Lays out the floor for the current level. The vacuum stays where it is (on
+// the dock) and the dock's box keeps what it holds.
+void startLevel() {
+  boxAtStart = box;
+  displayFillRect(kBorder, kFloorTop, 240 - 2 * kBorder, 320 - kBorder - kFloorTop, kFloor);
+  for (uint8_t i = 0; i < kLevels[level].furniture; i++) drawFurniture(i);
+  catX = catTargetX = 112;
+  catY = catTargetY = 60;
+  catDrops = kCatDrops;
+  drawDock();
+  drawTrashCan();
+  drawVacuum();
+  scatterDust();
+  drawCat();
+  drawLevelNumber();
+
+  char buf[10] = "LEVEL ";
+  itoa(level + 1, buf + 6, 10);
+  drawText(57, 135, buf, 3, TFT_BLACK);
+  delay(1500);
+  restoreRect(57, 135, 126, 21);
+}
+
 void setup() {
   displayInit();
   randomSeed(analogRead(A5));
@@ -433,17 +625,79 @@ void setup() {
   displayFillRect(0, 320 - kBorder, 240, kBorder, TFT_WHITE);
   displayFillRect(0, 0, kBorder, 320, TFT_WHITE);
   displayFillRect(240 - kBorder, 0, kBorder, 320, TFT_WHITE);
-  displayFillRect(kBorder, kFloorTop, 240 - 2 * kBorder, 320 - kBorder - kFloorTop, kFloor);
-
   vacX = targetX = kHomeX;
   vacY = targetY = kHomeY;
   battery = kBatteryFull;
   bin = 0;
   box = 0;
-  drawDock();
-  drawTrashCan();
-  drawVacuum();
-  scatterDust();
+  startLevel();
+  drawBattery();
+  drawBin();
+}
+
+// Runs the battery down with time. Paused on the dock and while the person is
+// out, when the vacuum cannot be used.
+void drain() {
+  static unsigned long lastMs = 0;
+  if (docked() || man != MAN_AWAY) {
+    lastMs = millis();
+    return;
+  }
+  while (millis() - lastMs >= 100) {
+    lastMs += 100;
+    if (battery == 0) continue;
+    battery--;
+    if (battery % 10 == 0) drawBattery();
+    // The light on the vacuum changes color at these levels.
+    if (battery == kBatteryFull / 2 || battery == kBatteryFull / 5 || battery == 0) drawVacuum();
+  }
+}
+
+bool catBiting() {
+  if (!kLevels[level].cat || docked() || millis() < catCalmUntil) return false;
+  int16_t dx = catX + kCatW / 2 - vacX, dy = catY + kCatH / 2 - vacY;
+  return dx * dx + dy * dy <= (kR + 7) * (kR + 7);
+}
+
+// While the cat holds on, the battery loses an extra 0.3s of charge every
+// 0.1s. After two seconds it lets go and leaves the vacuum alone for a while.
+void bite() {
+  static unsigned long lastMs = 0;
+  static uint8_t ticks = 0;
+  if (!catBiting()) {
+    ticks = 0;
+    return;
+  }
+  if (millis() - lastMs < 100) return;
+  lastMs = millis();
+  int16_t before = battery;
+  battery = max(0, battery - 3);
+  if (before / 10 != battery / 10 || battery == 0) {
+    drawBattery();
+    drawVacuum();
+    drawCat();
+  }
+  if (++ticks >= 20) {
+    ticks = 0;
+    catCalmUntil = millis() + 4000;
+    catTargetX = vacX < 120 ? 200 : 20;  // runs off to the other side
+    catTargetY = vacY < 150 ? 220 : 60;
+  }
+}
+
+// The battery ran out away from the dock: play this level again from the
+// dock, with a full battery and the bins as they were.
+void restartLevel() {
+  drawText(30, 150, "NO BATTERY", 3, TFT_RED);
+  delay(2000);
+  vacX = targetX = kHomeX;
+  vacY = targetY = kHomeY;
+  battery = kBatteryFull;
+  bin = 0;
+  box = boxAtStart;
+  catCalmUntil = 0;
+  bumpShownUntil = 0;
+  startLevel();
   drawBattery();
   drawBin();
 }
@@ -453,6 +707,7 @@ void loop() {
   lastStepMs = millis();
 
   readTarget();
+  drain();
 
   if (man != MAN_AWAY) {
     walkMan();
@@ -462,6 +717,16 @@ void loop() {
     return;
   }
   drive();
+  moveCat();
+  if (overlaps(catX, catY, kCatW, kCatH, vacX - kR - kStep, vacY - kR - kStep,
+               2 * (kR + kStep) + 1, 2 * (kR + kStep) + 1)) {
+    drawCat();  // the vacuum's trail may have clipped it
+  }
+  bite();
+  if (battery == 0) {
+    restartLevel();
+    return;
+  }
 
   if (docked()) {
     service();
@@ -474,11 +739,14 @@ void loop() {
     else showMessage("READY", TFT_WHITE);
     if (dustLeft == 0 && bin == 0 && battery == kBatteryFull) {
       showMessage("ALL CLEAN", TFT_CYAN);
-      delay(3000);
-      scatterDust();
+      delay(2000);
+      if (level < kLevelCount - 1) level++;
+      startLevel();
     }
-  } else if (battery == 0) {
-    showMessage("NO BATTERY", TFT_RED);
+  } else if (millis() < bumpShownUntil) {
+    showMessage(bumpText, TFT_RED);
+  } else if (catBiting()) {
+    showMessage("CAT BITE", TFT_RED);
   } else if (bin == kBinSize) {
     showMessage("BIN FULL", TFT_RED);
   } else if (dustLeft == 0) {

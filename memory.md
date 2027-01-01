@@ -523,6 +523,8 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   사람이 나타나고, 터치로 사람을 움직여 쓰레기통에 비움.
 - 실기기 의견으로 배터리·먼지통 크기와 비우는 방식을 조정. 마지막 버전의
   동작 결과는 따로 확인받지 않음.
+- 이후 추가: 5단계(가구 장애물, 4단계부터 고양이), 배터리 45초, 방전 시 단계
+  재시작, 가구 색별 충돌 감점. 업로드까지만 확인.
 
 ---
 
@@ -1092,3 +1094,6 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   a person appears and is steered by touch to empty it into the trash can.
 - Battery, bin size and emptying were adjusted from use on the real board. The
   final version has not been confirmed.
+- Added later: five levels (furniture, a cat from level 4), 45-second battery,
+  level restart when it runs out, bump cost by furniture color. Only checked up
+  to a successful upload.
