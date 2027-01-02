@@ -546,6 +546,19 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - PC 자동 운전으로 200번 감점 없이 완주 확인. 마지막 버전의 실기기 결과는
   따로 확인받지 않음.
 
+### 22. driving_3d 예제: 3D 운전 교실
+
+- `firmware/examples/driving_3d`, 세로 방향. 운전석 시점의 도로를 줄마다 색이
+  바뀐 구간만 다시 칠해 그림. 보드에서 잰 갱신 시간은 장애물 추가 후 평균
+  80ms.
+- 저항막 터치는 두 점을 동시에 읽지 못해, 페달은 한 번 치면 유지되고 손가락은
+  핸들만 잡는 방식.
+- 실기기에서 "오른쪽이 안 돌아감": 터치 값은 정상(오른쪽 끝 x=227)이었고,
+  곡선에서 바깥으로 미는 힘이 작은 핸들 각도보다 셌음. 곡선 안쪽으로 꺾는
+  동안에는 밀지 않게 수정.
+- 장애물 6개 추가. PC 자동 운전 100번 감점 없이 완주. 장애물 버전은 실기기에서
+  업로드까지만 확인.
+
 ---
 
 ## English
@@ -1140,3 +1153,16 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   on release on the flat and rolls back only on the hill.
 - A PC autopilot finished 200 runs with no faults. The final version has not
   been confirmed on the board.
+
+### 22. driving_3d example: 3D driving school
+
+- `firmware/examples/driving_3d`, portrait. A driver's-eye road, repainting only
+  the spans of each row that changed color; 80 ms per frame on the board with
+  obstacles.
+- A resistive panel cannot read two points at once, so a pedal stays down after
+  one tap and the finger is left for the wheel.
+- "Right does not steer" on the board: touch read correctly (x up to 227); the
+  outward pull of a bend outweighed a small wheel angle. There is now no pull
+  while the wheel is turned into the bend.
+- Six obstacles added. A PC autopilot finished 100 runs with no faults. The
+  obstacle version was only checked up to a successful upload.
