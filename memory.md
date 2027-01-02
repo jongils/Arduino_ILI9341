@@ -574,8 +574,9 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 
 - `chef_vacuum`: 요리 뒤에 청소, 먼지 100/150/200/250/300개. 실기기에는
   업로드까지만 확인.
-- `cook_clean`: 첫 화면에서 두 게임 중 선택. 에뮬레이터 확인만, 업로드 안 함.
-- 먼지 300개면 남는 RAM이 600바이트 안팎.
+- `cook_clean`: 첫 화면에서 두 게임 중 선택. 실기기에는 업로드까지만 확인.
+  에뮬레이터에서 5단계까지 돌렸고 가장 깊게 쓸 때도 RAM 465바이트 남음.
+- 먼지 300개면 정적 변수를 빼고 남는 RAM이 600바이트 안팎.
 
 ---
 
@@ -1203,5 +1204,7 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 
 - `chef_vacuum`: cook, then clean; 100/150/200/250/300 crumbs. On the board only
   checked up to a successful upload.
-- `cook_clean`: either game from the title screen. Emulator only, not uploaded.
-- With 300 crumbs about 600 bytes of RAM remain.
+- `cook_clean`: either game from the title screen. On the board only checked up
+  to a successful upload. In the emulator, run up to level 5 with 465 bytes of
+  RAM to spare at the deepest point.
+- With 300 crumbs about 600 bytes of RAM remain after static data.
