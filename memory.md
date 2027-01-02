@@ -536,6 +536,16 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   문지르기·붓기·담기 추가. PC에서 20가지 모두 100점/0점, 20판 안에 중복 없음
   확인. 확장판은 실기기에서 업로드까지만 확인.
 
+### 21. driving_test 예제: 운전면허 시험장
+
+- `firmware/examples/driving_test`, 세로 방향. 언덕, 신호, 돌발, 가속, 후진
+  주차, 선 밟기를 채점해 70점 이상 합격. 가운데 세로 기어 레버, 길 안내 화살표.
+- 실기기 의견으로 고친 것: 터치가 잠깐 끊기면 언덕 3초가 초기화되던 문제,
+  레버 보호 벽에 차가 얼어붙던 문제, 평지에서는 손을 떼면 정지하고 언덕에서만
+  뒤로 미끄러지게 변경.
+- PC 자동 운전으로 200번 감점 없이 완주 확인. 마지막 버전의 실기기 결과는
+  따로 확인받지 않음.
+
 ---
 
 ## English
@@ -1119,3 +1129,14 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   a memorized shopping list and rub, pour and plate games. Simulated: all 20
   reach 100/0 and none repeats within 20 games. On the board this version was
   only checked up to a successful upload.
+
+### 21. driving_test example: driving license test
+
+- `firmware/examples/driving_test`, portrait. Hill, signal, emergency stop,
+  speed-up, reverse parking and road edges are marked; 70 or more passes. A
+  vertical gear lever in the middle and guidance along the route.
+- Fixed from use on the board: a dropped touch sample restarted the 3-second
+  hill stop; a wall guarding the lever could freeze the car; the car now stops
+  on release on the flat and rolls back only on the hill.
+- A PC autopilot finished 200 runs with no faults. The final version has not
+  been confirmed on the board.
