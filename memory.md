@@ -570,6 +570,13 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - simavr와 가상 SD 카드로만 확인(FAT32/SDHC, FAT16/SDSC, 앱 12개, 쓰기 중 전원
   차단, 카드 없음, USB 업로드). 실기기 확인, 부트로더 굽기, SD 배선 확인은 아직.
 
+### 24. 요리와 청소기를 합친 앱 2종
+
+- `chef_vacuum`: 요리 뒤에 청소, 먼지 100/150/200/250/300개. 실기기에는
+  업로드까지만 확인.
+- `cook_clean`: 첫 화면에서 두 게임 중 선택. 에뮬레이터 확인만, 업로드 안 함.
+- 먼지 300개면 남는 RAM이 600바이트 안팎.
+
 ---
 
 ## English
@@ -1191,3 +1198,10 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - Checked only on simavr with a virtual SD card (FAT32/SDHC, FAT16/SDSC, the 12
   apps, power cut while writing, missing card, USB upload). Burning the boot
   loader, the SD wiring and the real board are still untested.
+
+### 24. Two apps combining cooking and the vacuum
+
+- `chef_vacuum`: cook, then clean; 100/150/200/250/300 crumbs. On the board only
+  checked up to a successful upload.
+- `cook_clean`: either game from the title screen. Emulator only, not uploaded.
+- With 300 crumbs about 600 bytes of RAM remain.

@@ -35,6 +35,7 @@ const Title kTitles[] PROGMEM = {
     {"BOWLING ", "BOWLING"},    {"MARBLES ", "MARBLES"},
     {"VACUUM  ", "VACUUM"},     {"COOKING ", "YUMMY CHEF"},
     {"DRIVETST", "DRIVING TEST"}, {"DRIVE3D ", "3D DRIVING"},
+    {"CHEFVAC ", "CHEF VACUUM"},  {"COOKCLN ", "COOK AND CLEAN"},
 };
 
 constexpr uint8_t kMaxApps = 30, kPerPage = 6;

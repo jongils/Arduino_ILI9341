@@ -11,8 +11,8 @@ English below it); keep both in sync when editing it.
 
 ## App list
 
-Twelve standalone apps live under `firmware/examples/`, each its own sketch with its
-own `display.h`/`.cpp` copy (see below for why they don't share one). Eleven are
+Fourteen standalone apps live under `firmware/examples/`, each its own sketch with its
+own `display.h`/`.cpp` copy (see below for why they don't share one). Thirteen are
 portrait; Paint is landscape and uses the swapped touch-axis calibration documented
 below, not the others' portrait one:
 
@@ -30,6 +30,8 @@ below, not the others' portrait one:
 | Yummy Chef | `firmware/examples/cooking` | Portrait | Cooking game: 20 dishes from a PROGMEM table, 25 touch actions each, 4 points apiece |
 | Driving Test | `firmware/examples/driving_test` | Portrait | License test course: one-finger controls, gear lever, hill rollback, reverse parking, 70 to pass |
 | 3D Driving School | `firmware/examples/driving_3d` | Portrait | Pseudo-3D road redrawn by changed row spans; school test and Akina downhill race; latched pen pedals, finger wheel |
+| Chef and Vacuum | `firmware/examples/chef_vacuum` | Portrait | Cooking, then vacuuming, in turns; cooking in the `.ino`, vacuum in `cleanup.cpp`; 300 crumbs leave little spare RAM |
+| Cook and Clean | `firmware/examples/cook_clean` | Portrait | Cooking or vacuum chosen on the title screen; own copy of `cleanup.cpp` |
 
 (`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit` are landscape-orientation bring-up sketches, not part of

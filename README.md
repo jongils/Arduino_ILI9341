@@ -13,8 +13,8 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 
 ### 앱 목록
 
-`firmware/examples/` 아래의 독립 앱 12종입니다(각자 별도 스케치, 자체
-`display.h`/`.cpp` 포함). 11개는 세로 방향으로 보정값을 공유하고,
+`firmware/examples/` 아래의 독립 앱 14종입니다(각자 별도 스케치, 자체
+`display.h`/`.cpp` 포함). 13개는 세로 방향으로 보정값을 공유하고,
 페인트는 가로 방향으로 축이 뒤바뀐 별도의 터치 보정값을 씁니다:
 
 | 앱 | 경로 | 방향 | 설명 |
@@ -31,6 +31,8 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 | 요리 (Yummy Chef) | `firmware/examples/cooking` | 세로 | 요리 20가지 중 무작위 하나, 장보기부터 담기까지, 모두 맞히면 100점 |
 | 운전면허 시험장 (Driving Test) | `firmware/examples/driving_test` | 세로 | 자동 변속기 차로 코스 시험, 70점 이상 합격 |
 | 3D 운전 교실 (3D Driving School) | `firmware/examples/driving_3d` | 세로 | 운전석 시점 3D 도로: 면허 시험(70점 합격)과 아키나 밤 내리막 레이스, 페달은 펜·핸들은 손가락 |
+| 요리 후 청소 (Chef and Vacuum) | `firmware/examples/chef_vacuum` | 세로 | 요리 한 접시 뒤에 주방 청소, 먼지는 100개에서 300개까지 늘어남 |
+| 요리와 청소기 (Cook and Clean) | `firmware/examples/cook_clean` | 세로 | 첫 화면에서 요리 게임과 청소기 게임 중 하나를 선택 |
 
 **SD 카드 앱 선택기** (`firmware/launcher`): 전원을 켜면 메뉴가 뜨고 SD 카드의 앱을 골라 실행합니다. 부트로더 교체(ISP 프로그래머 필요)가 필요하며, 아직 에뮬레이터에서만 확인했습니다. [설명](firmware/launcher/README.md)
 
@@ -157,8 +159,8 @@ touch input (see **Status** below).
 
 ### App list
 
-Twelve standalone apps (separate sketches under `firmware/examples/`, each with its
-own `display.h`/`.cpp`). Eleven share a portrait board/touch calibration; Paint is
+Fourteen standalone apps (separate sketches under `firmware/examples/`, each with its
+own `display.h`/`.cpp`). Thirteen share a portrait board/touch calibration; Paint is
 landscape and uses its own swapped-axis calibration instead:
 
 | App | Path | Orientation | What it does |
@@ -175,6 +177,8 @@ landscape and uses its own swapped-axis calibration instead:
 | Yummy Chef | `firmware/examples/cooking` | Portrait | One of 20 dishes at random, shopping to plating in touch mini-games, 100 points when flawless |
 | Driving Test | `firmware/examples/driving_test` | Portrait | Drive a license test course with an automatic car, 70 or more passes |
 | 3D Driving School | `firmware/examples/driving_3d` | Portrait | Driver's-eye road: a license test and the Akina night downhill race; pedals by pen, wheel by finger |
+| Chef and Vacuum | `firmware/examples/chef_vacuum` | Portrait | Cook a dish, then vacuum the kitchen; 100 up to 300 crumbs |
+| Cook and Clean | `firmware/examples/cook_clean` | Portrait | The cooking and vacuum games behind one title menu |
 
 **SD card app launcher** (`firmware/launcher`): a menu at power-on that loads the chosen app from the SD card. It needs the boot loader replaced (ISP programmer) and has only been checked in an emulator. [Details (Korean)](firmware/launcher/README.md)
 
