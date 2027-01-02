@@ -4,6 +4,9 @@
 // one point at a time, so a pedal is tapped once and stays down until another is
 // tapped, which leaves the finger free for the wheel. Faults cost points; 70 or
 // more passes.
+//
+// The title screen also offers a night downhill race on the Akina mountain
+// road: five hairpins in a row, against the clock.
 
 #include "display.h"
 #include <TouchScreen.h>
@@ -55,6 +58,26 @@ const Obstacle kObstacles[] = {{55, -45}, {150, 45}, {350, 45}, {420, -45}, {585
 constexpr uint8_t kObstacleCount = sizeof(kObstacles) / sizeof(kObstacles[0]);
 constexpr float kHitReach = 0.38;  // sideways distance that still touches one
 
+// ---- The Akina downhill: 1 and 2 are bends, 3 is a hairpin ----
+const Bend kRaceBends[] = {
+    {80, 160, 1},    {210, 270, -1},  {330, 390, 3},   {430, 490, -3},  {530, 590, 3},
+    {630, 690, -3},  {730, 790, 3},   {880, 960, -1},  {1020, 1100, 2}, {1140, 1220, -2},
+};
+constexpr int16_t kGoal = 1340;
+constexpr float kRaceTop = 44, kRaceSlow = 22, kRaceGas = 18;
+constexpr float kHairpinSpeed = 28;  // faster than this, a hairpin throws you wide
+constexpr float kRail = 1.0;         // the guard rail
+constexpr float kRailSpeed = 26;     // while scraping along it
+bool onRail;
+constexpr uint16_t kCrashMs = 3000;  // added to the time for hitting it
+constexpr uint16_t kNight = 0x0009, kNightGrass = 0x0920, kMountain = 0x0104;
+
+bool race;  // which course is being driven
+uint16_t sky, ink;  // the sky, and what is written on it
+uint32_t raceMs, bestMs;
+uint8_t crashes;
+int16_t shownTime;
+
 // ---- The view ----
 constexpr int16_t kHorizon = 84, kViewBottom = 200, kRowH = 2;
 constexpr uint8_t kRows = (kViewBottom - kHorizon) / kRowH;
@@ -78,6 +101,11 @@ struct Input {
 };
 
 float pos, side, speed;  // along the road, off its middle, and forward speed
+// How far the road's stripes have run. It lags behind `pos` at speed: a frame
+// takes about a tenth of a second, and stripes that jump half their spacing in
+// one frame look as if they run backwards.
+float roll;
+constexpr float kMaxRoll = 4;  // per frame, a fifth of the closest spacing
 int16_t score;
 uint8_t faultCount[kFaults];
 uint8_t judged;  // bit per Fault
@@ -158,9 +186,9 @@ void drawCentered(int16_t y, const char *s, uint8_t scale, uint16_t color) {
 void drawScore() {
   char buf[4];
   itoa(score, buf, 10);
-  displayFillRect(6, 6, 44, 24, kSky);
-  drawText(8, 6, "SCORE", 1, TFT_BLACK);
-  drawText(8, 16, buf, 2, score >= kPass ? TFT_BLACK : kRed);
+  displayFillRect(6, 6, 44, 24, sky);
+  drawText(8, 6, "SCORE", 1, ink);
+  drawText(8, 16, buf, 2, score >= kPass ? ink : kRed);
 }
 
 void drawSpeed() {
@@ -169,16 +197,16 @@ void drawSpeed() {
   shownSpeed = now;
   char buf[4];
   itoa(now, buf, 10);
-  displayFillRect(190, 6, 44, 24, kSky);
-  drawText(205, 6, "KMH", 1, TFT_BLACK);
-  drawText(200, 16, buf, 2, TFT_BLACK);
+  displayFillRect(190, 6, 44, 24, sky);
+  drawText(205, 6, "KMH", 1, ink);
+  drawText(200, 16, buf, 2, ink);
 }
 
 // One line of advice; repainted only when it changes.
 void say(const char *s, uint16_t color) {
   if (s == shownMessage) return;
   shownMessage = s;
-  displayFillRect(52, 32, 136, 18, kSky);
+  displayFillRect(52, 32, 136, 18, sky);
   drawCentered(34, s, 2, color);
 }
 
@@ -190,7 +218,7 @@ void drawSignal() {
   uint8_t want = r | (signalRed ? 0x80 : 0);
   if (want == shownSignal) return;
   shownSignal = want;
-  displayFillRect(196, 32, 36, kHorizon - 32, kSky);
+  displayFillRect(196, 32, 36, kHorizon - 32, sky);
   if (!r) return;
   displayFillRect(213, kHorizon - 2 * r - 12, 3, 2 * r + 12, kPanel);  // pole
   int16_t top = kHorizon - 2 * r - 12 - 2 * r - 2;
@@ -201,8 +229,10 @@ void drawSignal() {
 
 // ---- The road ----
 int8_t curveAt(float s) {
-  for (const Bend &b : kBends) {
-    if (s >= b.from && s < b.to) return b.curve;
+  const Bend *bends = race ? kRaceBends : kBends;
+  uint8_t count = race ? sizeof(kRaceBends) / sizeof(Bend) : sizeof(kBends) / sizeof(Bend);
+  for (uint8_t i = 0; i < count; i++) {
+    if (s >= bends[i].from && s < bends[i].to) return bends[i].curve;
   }
   return 0;
 }
@@ -210,6 +240,7 @@ int8_t curveAt(float s) {
 uint8_t kindAt(float s, float depthStep) {
   // Lines are kept at least one row thick far away.
   float thick = max(4.0f, depthStep);
+  if (race) return s >= kGoal && s < kGoal + thick ? K_LINE : K_ROAD;
   if (s >= kStopLine && s < kStopLine + thick) return K_LINE;
   if ((s >= kFinishFrom && s < kFinishFrom + thick) || (s >= kFinishTo && s < kFinishTo + thick)) return K_LINE;
   if (s >= kFinishFrom && s < kFinishTo) return K_FINISH;
@@ -223,8 +254,8 @@ void rowColors(uint8_t look, uint16_t *c) {
   static const uint16_t road[] = {kRoad, kHillRoad, TFT_WHITE, kSchool, TFT_BLUE};
   uint8_t kind = look & 7;
   uint16_t surface = road[kind];
-  c[0] = c[6] = kGrass;
-  c[1] = c[5] = (look & 8) ? TFT_WHITE : kRed;
+  c[0] = c[6] = race ? kNightGrass : kGrass;
+  c[1] = c[5] = (look & 8) ? TFT_WHITE : race ? TFT_DARKGREY : kRed;
   c[2] = c[4] = surface;
   c[3] = (look & 16) && kind != K_LINE ? TFT_WHITE : surface;
 }
@@ -303,12 +334,16 @@ void drawRoad() {
                          middle + dash,        middle + half, middle + half + curb};
     Row next;
     for (uint8_t k = 0; k < 6; k++) next.end[k] = constrain((int)at[k], 0, 240);
-    next.look = kindAt(s, step) | ((int(s / 7) & 1) ? 8 : 0) | ((int(s / 9) & 1) ? 16 : 0);
+    // Stripes use a deeper scale than the road features: on the true one the
+    // whole lower half of the screen holds less than one stripe, which leaves
+    // the eye nothing to follow.
+    float stripe = roll + depth * 2.5f;
+    next.look = kindAt(s, step) | ((int(stripe / 10) & 1) ? 8 : 0) | ((int(stripe / 12) & 1) ? 16 : 0);
 
     // An obstacle stands on the first row at least as far away as it is.
     for (const Obstacle &o : kObstacles) {
       float ahead = o.at - pos;
-      if (ahead < 110 && ahead > depth - step && ahead <= depth) {
+      if (!race && ahead < 110 && ahead > depth - step && ahead <= depth) {
         float x = middle + o.off / 100.0f * half;
         coneFrom = constrain((int)(x - half * 0.2f), 0, 240);
         coneTo = constrain((int)(x + half * 0.2f) + 1, 0, 240);
@@ -532,11 +567,116 @@ void examine(const Input &in, float dt) {
   else say("GO STRAIGHT", TFT_BLACK);
 }
 
+// ---- The race ----
+void waitTap();
+// Seconds, with the tenth after a dot.
+void drawSeconds(int16_t x, int16_t y, uint32_t ms, uint8_t scale, uint16_t color) {
+  char buf[6];
+  itoa(ms / 1000, buf, 10);
+  drawText(x, y, buf, scale, color);
+  x += strlen(buf) * 6 * scale;
+  displayFillRect(x, y + 6 * scale, scale, scale, color);
+  buf[0] = '0' + ms / 100 % 10;
+  buf[1] = 0;
+  drawText(x + 2 * scale, y, buf, scale, color);
+}
+
+void drawTime() {
+  int16_t tenths = raceMs / 100;
+  if (tenths == shownTime) return;
+  shownTime = tenths;
+  displayFillRect(6, 6, 50, 24, sky);
+  drawText(8, 6, "TIME", 1, ink);
+  drawSeconds(8, 16, raceMs, 2, ink);
+}
+
+void driveRace(const Input &in, float dt) {
+  if (pos > 0 || in.gas) raceMs += dt * 1000;  // the clock starts with the car
+  float top = in.slow ? kRaceSlow : kRaceTop;
+  if (in.gas && speed <= top) {
+    speed = min(speed + kRaceGas * dt, top);
+  } else {  // braking, or slowing to the chosen speed
+    float floor = in.gas ? top : 0;
+    speed = max(speed - kBrakeRate * dt, floor);
+  }
+  pos += speed * dt;
+  side += in.steer * kSteerRate * min(speed / 10, 1.0f) * dt;
+  int8_t curve = curveAt(pos);
+  if (in.steer * curve <= 0) side -= curve * speed * kCurvePull * dt;
+  // Too fast into a hairpin and it slides wide whatever the wheel does.
+  if (abs(curve) == 3 && speed > kHairpinSpeed) {
+    side -= (curve > 0 ? 1 : -1) * (speed - kHairpinSpeed) * 0.15f * dt;
+  }
+  // The rail holds the car: it scrapes along, still going forward, and slower.
+  // Each touch costs time once, however long it lasts.
+  if (side >= kRail || side <= -kRail) {
+    side = side > 0 ? kRail : -kRail;
+    if (!onRail) {
+      onRail = true;
+      speed *= 0.7f;
+      raceMs += kCrashMs;
+      crashes++;
+      noticeUntil = millis() + 1200;
+      shownMessage = NULL;
+      say("CRASH", kRed);
+    }
+    speed = min(speed, kRailSpeed);
+  } else if (fabs(side) < kRail - 0.15f) {
+    onRail = false;
+  }
+  if (pos >= kGoal) done = true;
+}
+
+void guideRace() {
+  if (millis() < noticeUntil) return;
+  int8_t next = curveAt(pos + 70), here = curveAt(pos);
+  if (abs(next) == 3 && abs(here) != 3 && speed > kHairpinSpeed) say("TAP SLOW", kRed);
+  else if (abs(next) == 3) say(next > 0 ? "HAIRPIN R" : "HAIRPIN L", TFT_YELLOW);
+  else if (next) say(next > 0 ? "RIGHT CURVE" : "LEFT CURVE", ink);
+  else if (pos > kGoal - 150) say("GOAL AHEAD", TFT_GREEN);
+  else say("FULL SPEED", ink);
+}
+
+void raceResult() {
+  bool record = !bestMs || raceMs < bestMs;
+  if (record) bestMs = raceMs;
+  delay(800);
+  displayFillRect(0, 0, 240, 320, TFT_BLACK);
+  drawCentered(24, "GOAL", 7, TFT_YELLOW);
+  drawText(30, 100, "TIME", 3, TFT_WHITE);
+  drawSeconds(120, 100, raceMs, 3, TFT_WHITE);
+  drawText(30, 140, "BEST", 3, TFT_CYAN);
+  drawSeconds(120, 140, bestMs, 3, TFT_CYAN);
+  char buf[12] = "CRASH ";
+  itoa(crashes, buf + 6, 10);
+  drawCentered(185, buf, 2, crashes ? kRed : TFT_GREEN);
+  const char *rank = raceMs < 40000 ? "RANK S" : raceMs < 45000 ? "RANK A"
+                     : raceMs < 55000 ? "RANK B" : "RANK C";
+  drawCentered(220, rank, 4, TFT_GREEN);
+  if (record) drawCentered(260, "NEW RECORD", 2, TFT_YELLOW);
+  drawCentered(295, "TOUCH TO GO ON", 2, TFT_CYAN);
+  waitTap();
+}
+
 // ---- Screens ----
 void startTest() {
   displayFillRect(0, 0, 240, 320, TFT_BLACK);
-  displayFillRect(0, 0, 240, kHorizon, kSky);
-  pos = side = speed = 0;
+  sky = race ? kNight : kSky;
+  ink = race ? TFT_WHITE : TFT_BLACK;
+  displayFillRect(0, 0, 240, kHorizon, sky);
+  if (race) {  // mountains against the night, and the moon
+    for (int16_t i = 0; i < 26; i++) {
+      int16_t left = max(0, 70 - 3 * i);
+      displayFillRect(left, kHorizon - 26 + i, 70 + 3 * i - left, 1, kMountain);
+      if (i < 18) displayFillRect(170 - 3 * i, kHorizon - 18 + i, 6 * i, 1, kMountain);
+    }
+    displayFillCircle(214, 56, 9, 0xFFF4);
+  }
+  raceMs = 0;
+  crashes = 0;
+  onRail = false;
+  shownTime = -1;
+  pos = side = speed = roll = 0;
   score = 100;
   memset(faultCount, 0, sizeof(faultCount));
   judged = 0;
@@ -549,7 +689,8 @@ void startTest() {
   shownSignal = 0;
   pedal = P_BRAKE;
   for (uint8_t i = 0; i < kRows; i++) rows[i].look = 0xFF;
-  drawScore();
+  if (race) drawTime();
+  else drawScore();
   drawSpeed();
   drawControls();
   drawRoad();
@@ -573,12 +714,27 @@ void titleScreen() {
   displayFillRect(0, 0, 240, 320, TFT_BLACK);
   drawCentered(30, "3D DRIVING", 3, TFT_YELLOW);
   drawCentered(62, "SCHOOL", 4, TFT_YELLOW);
-  drawCentered(120, "PASS IS 70", 2, TFT_GREEN);
-  static const char *const tips[] = {"PEN TAPS THE PEDAL", "PEDAL STAYS DOWN",
-                                     "FINGER HOLDS THE WHEEL", "NOT BOTH AT ONCE", "STOP ON BLUE TO FINISH"};
-  for (uint8_t i = 0; i < 5; i++) drawCentered(160 + 18 * i, tips[i], 1, TFT_WHITE);
-  drawCentered(285, "TOUCH TO START", 2, TFT_CYAN);
-  waitTap();
+  drawCentered(108, "PEN ON PEDALS", 1, TFT_WHITE);
+  drawCentered(122, "FINGER ON THE WHEEL", 1, TFT_WHITE);
+  displayFillRect(20, 150, 200, 60, TFT_DARKGREEN);
+  drawCentered(164, "SCHOOL TEST", 2, TFT_WHITE);
+  drawCentered(190, "PASS IS 70", 1, TFT_WHITE);
+  displayFillRect(20, 230, 200, 60, TFT_MAROON);
+  drawCentered(244, "AKINA RACE", 2, TFT_YELLOW);
+  drawCentered(270, "NIGHT DOWNHILL", 1, TFT_WHITE);
+  // Wait for a touch on one of the two.
+  while (true) {
+    waitTap();
+    TSPoint t = ts.getPoint();
+    pinMode(XM, OUTPUT);
+    pinMode(YP, OUTPUT);
+    if (t.z < MINPRESSURE || t.z > MAXPRESSURE) continue;
+    int16_t y = map(t.y, TS_Y_TOP, TS_Y_BOTTOM, 0, 320);
+    if (y >= 140 && y < 220) race = false;
+    else if (y >= 220 && y < 300) race = true;
+    else continue;
+    break;
+  }
   randomSeed(micros());
 }
 
@@ -609,10 +765,18 @@ void resultScreen() {
 // One frame of the test, `dt` seconds after the last.
 void step(float dt) {
   Input in = readInput();
-  drive(in, dt);
-  examine(in, dt);
+  float before = pos;
+  if (race) {
+    driveRace(in, dt);
+    drawTime();
+    guideRace();
+  } else {
+    drive(in, dt);
+    examine(in, dt);
+    drawSignal();
+  }
+  roll += min(pos - before, kMaxRoll);
   drawRoad();
-  drawSignal();
   drawSpeed();
   drawWheel(in.steer);
   if (pedal != shownPedal) {
@@ -637,5 +801,6 @@ void loop() {
     step(min(now - last, 200UL) / 1000.0f);
     last = now;
   }
-  resultScreen();
+  if (race) raceResult();
+  else resultScreen();
 }

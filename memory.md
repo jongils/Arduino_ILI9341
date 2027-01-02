@@ -558,6 +558,10 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   동안에는 밀지 않게 수정.
 - 장애물 6개 추가. PC 자동 운전 100번 감점 없이 완주. 장애물 버전은 실기기에서
   업로드까지만 확인.
+- 아키나 밤 내리막 레이스 추가(첫 화면에서 선택, 5연속 헤어핀, 기록 측정).
+- "차가 뒤로 가" 의견: 레이스 화면이 한 장에 평균 107ms라 도로 무늬가 거꾸로
+  흐르는 착시 가능 → 무늬 이동량을 제한. 이어서 충돌 때 튕기며 뒤로 가는
+  느낌 → 가드레일을 긁으며 전진하게 변경. 마지막 수정은 업로드까지만 확인.
 
 ---
 
@@ -1166,3 +1170,9 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   while the wheel is turned into the bend.
 - Six obstacles added. A PC autopilot finished 100 runs with no faults. The
   obstacle version was only checked up to a successful upload.
+- Added the Akina night downhill race (chosen on the title screen): five
+  hairpins in a row, against the clock.
+- "The car goes backwards": race frames take 107 ms on average, so stripes could
+  appear to run in reverse; their movement per frame is now limited. The crash
+  bounce also felt like going back; the car now scrapes along the rail. The
+  last change was only checked up to a successful upload.

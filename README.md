@@ -30,7 +30,7 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 | 청소기 (Vacuum) | `firmware/examples/vacuum` | 세로 | 먼지 빨아들이기, 충전대에서 충전·비우기, 사람을 움직여 충전대 먼지통 버리기 |
 | 요리 (Yummy Chef) | `firmware/examples/cooking` | 세로 | 요리 20가지 중 무작위 하나, 장보기부터 담기까지, 모두 맞히면 100점 |
 | 운전면허 시험장 (Driving Test) | `firmware/examples/driving_test` | 세로 | 자동 변속기 차로 코스 시험, 70점 이상 합격 |
-| 3D 운전 교실 (3D Driving School) | `firmware/examples/driving_3d` | 세로 | 운전석 시점 3D 도로, 페달은 펜·핸들은 손가락, 장애물 피하기, 70점 이상 합격 |
+| 3D 운전 교실 (3D Driving School) | `firmware/examples/driving_3d` | 세로 | 운전석 시점 3D 도로: 면허 시험(70점 합격)과 아키나 밤 내리막 레이스, 페달은 펜·핸들은 손가락 |
 
 (`firmware/ili9341_shield`와 `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit`는 가로 방향 브링업용 참고 스케치로, 위 앱
@@ -172,7 +172,7 @@ landscape and uses its own swapped-axis calibration instead:
 | Vacuum | `firmware/examples/vacuum` | Portrait | Vacuum up dust, charge and empty at the dock, steer a person to take the dock's box to the trash |
 | Yummy Chef | `firmware/examples/cooking` | Portrait | One of 20 dishes at random, shopping to plating in touch mini-games, 100 points when flawless |
 | Driving Test | `firmware/examples/driving_test` | Portrait | Drive a license test course with an automatic car, 70 or more passes |
-| 3D Driving School | `firmware/examples/driving_3d` | Portrait | Driver's-eye road with obstacles; tap pedals with a pen, steer with a finger, 70 or more passes |
+| 3D Driving School | `firmware/examples/driving_3d` | Portrait | Driver's-eye road: a license test and the Akina night downhill race; pedals by pen, wheel by finger |
 
 (`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit` are landscape-orientation bring-up reference

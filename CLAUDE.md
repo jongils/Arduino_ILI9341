@@ -29,7 +29,7 @@ below, not the others' portrait one:
 | Vacuum | `firmware/examples/vacuum` | Portrait | Vacuum cleaner game: touch to drive, dock charges and sucks the bin into its box, touch-steered person empties the box |
 | Yummy Chef | `firmware/examples/cooking` | Portrait | Cooking game: 20 dishes from a PROGMEM table, 25 touch actions each, 4 points apiece |
 | Driving Test | `firmware/examples/driving_test` | Portrait | License test course: one-finger controls, gear lever, hill rollback, reverse parking, 70 to pass |
-| 3D Driving School | `firmware/examples/driving_3d` | Portrait | Pseudo-3D road redrawn by changed row spans; latched pen-tapped pedals and a finger steering wheel |
+| 3D Driving School | `firmware/examples/driving_3d` | Portrait | Pseudo-3D road redrawn by changed row spans; school test and Akina downhill race; latched pen pedals, finger wheel |
 
 (`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit` are landscape-orientation bring-up sketches, not part of
