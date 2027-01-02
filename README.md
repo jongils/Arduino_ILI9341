@@ -13,8 +13,8 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 
 ### 앱 목록
 
-`firmware/examples/` 아래의 독립 앱 14종입니다(각자 별도 스케치, 자체
-`display.h`/`.cpp` 포함). 13개는 세로 방향으로 보정값을 공유하고,
+`firmware/examples/` 아래의 독립 앱 15종입니다(각자 별도 스케치, 자체
+`display.h`/`.cpp` 포함). 14개는 세로 방향으로 보정값을 공유하고,
 페인트는 가로 방향으로 축이 뒤바뀐 별도의 터치 보정값을 씁니다:
 
 | 앱 | 경로 | 방향 | 설명 |
@@ -33,6 +33,23 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 | 3D 운전 교실 (3D Driving School) | `firmware/examples/driving_3d` | 세로 | 운전석 시점 3D 도로: 면허 시험(70점 합격)과 아키나 밤 내리막 레이스, 페달은 펜·핸들은 손가락 |
 | 요리 후 청소 (Chef and Vacuum) | `firmware/examples/chef_vacuum` | 세로 | 요리 한 접시 뒤에 주방 청소, 먼지는 100개에서 300개까지 늘어남 |
 | 요리와 청소기 (Cook and Clean) | `firmware/examples/cook_clean` | 세로 | 첫 화면에서 요리 게임과 청소기 게임 중 하나를 선택 |
+| 주방 (Kitchen) | `firmware/examples/kitchen` | 세로 | 요리 후 청소, 요리, 청소 중 선택 |
+
+### 내장 메모리만으로 묶는 주제별 조합 (추정)
+
+SD 카드 없이 여러 앱을 한 스케치에 담을 때의 **추정치**입니다. 앱별 크기를 컴파일해 합산한 것이며, 이 조합들을 실제로 만들어 확인하지는 않았습니다(살림 조합만 `kitchen` 앱으로 만들었고 실측 27,522바이트). 한도는 플래시 32,256바이트, RAM 2,048바이트이고, 그림판·계산기·모래시계는 제외했습니다.
+
+| 주제 | 앱 | 예상 크기(바이트) | 플래시 여유 | 남는 RAM |
+|---|---|---|---|---|
+| 스포츠·대전 | 오목, 볼링, 구슬치기 | 22,500 | 9,700 | 550 |
+| 오락실 | 자동차, 오목, 볼링, 구슬치기 | 26,700 | 5,500 | 410 |
+| 운전 (3D) | 자동차, 3D 운전 | 23,200 | 9,100 | 640 |
+| 운전 (면허) | 자동차, 운전면허 | 19,500 | 12,800 | 1,000 |
+| 살림 | 요리, 청소기 | 27,400 | 4,900 | 1,060 |
+| 살림 + 놀이 | 요리, 청소기, 오목 | 31,000 | 1,300 | 450 |
+| 가게·두뇌 | 중고차 딜러, 오목 | 12,500 | 19,800 | 510 |
+
+운전 앱 3종(자동차, 운전면허, 3D 운전)은 RAM이 모자라 한 번에 담을 수 없습니다.
 
 **SD 카드 앱 선택기** (`firmware/launcher`): 전원을 켜면 메뉴가 뜨고 SD 카드의 앱을 골라 실행합니다. 부트로더 교체(ISP 프로그래머 필요)가 필요하며, 아직 에뮬레이터에서만 확인했습니다. [설명](firmware/launcher/README.md)
 
@@ -159,8 +176,8 @@ touch input (see **Status** below).
 
 ### App list
 
-Fourteen standalone apps (separate sketches under `firmware/examples/`, each with its
-own `display.h`/`.cpp`). Thirteen share a portrait board/touch calibration; Paint is
+Fifteen standalone apps (separate sketches under `firmware/examples/`, each with its
+own `display.h`/`.cpp`). Fourteen share a portrait board/touch calibration; Paint is
 landscape and uses its own swapped-axis calibration instead:
 
 | App | Path | Orientation | What it does |
@@ -179,6 +196,23 @@ landscape and uses its own swapped-axis calibration instead:
 | 3D Driving School | `firmware/examples/driving_3d` | Portrait | Driver's-eye road: a license test and the Akina night downhill race; pedals by pen, wheel by finger |
 | Chef and Vacuum | `firmware/examples/chef_vacuum` | Portrait | Cook a dish, then vacuum the kitchen; 100 up to 300 crumbs |
 | Cook and Clean | `firmware/examples/cook_clean` | Portrait | The cooking and vacuum games behind one title menu |
+| Kitchen | `firmware/examples/kitchen` | Portrait | Cook then clean, cooking only, or cleaning only |
+
+### Themed bundles using on-chip memory only (estimates)
+
+**Estimates** for putting several apps in one sketch without an SD card, summed from compiled app sizes. These bundles have not been built, except Housework (the `kitchen` app, 27,522 bytes measured). Limits: 32,256 bytes of flash, 2,048 of RAM. Paint, Calculator and Sand Timer are left out.
+
+| Theme | Apps | Est. size (bytes) | Flash spare | RAM left |
+|---|---|---|---|---|
+| Versus games | Gomoku, Bowling, Marbles | 22,500 | 9,700 | 550 |
+| Arcade | Car Game, Gomoku, Bowling, Marbles | 26,700 | 5,500 | 410 |
+| Driving (3D) | Car Game, 3D Driving School | 23,200 | 9,100 | 640 |
+| Driving (test) | Car Game, Driving Test | 19,500 | 12,800 | 1,000 |
+| Housework | Cooking, Vacuum | 27,400 | 4,900 | 1,060 |
+| Housework + play | Cooking, Vacuum, Gomoku | 31,000 | 1,300 | 450 |
+| Shop and wits | Car Dealer, Gomoku | 12,500 | 19,800 | 510 |
+
+The three driving apps do not fit together: there is not enough RAM.
 
 **SD card app launcher** (`firmware/launcher`): a menu at power-on that loads the chosen app from the SD card. It needs the boot loader replaced (ISP programmer) and has only been checked in an emulator. [Details (Korean)](firmware/launcher/README.md)
 

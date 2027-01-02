@@ -23,6 +23,7 @@ build LAUNCHER "$here/menu"
 for app in SANDTIME:sand_timer CALC:calculator CARGAME:car_game \
   CARDEAL:car_dealer PAINT:paint_touch_demo GOMOKU:gomoku BOWLING:bowling \
   MARBLES:marbles VACUUM:vacuum COOKING:cooking DRIVETST:driving_test \
-  DRIVE3D:driving_3d CHEFVAC:chef_vacuum COOKCLN:cook_clean; do
+  DRIVE3D:driving_3d CHEFVAC:chef_vacuum COOKCLN:cook_clean \
+  KITCHEN:kitchen; do
   build "${app%:*}" "$root/firmware/examples/${app#*:}"
 done

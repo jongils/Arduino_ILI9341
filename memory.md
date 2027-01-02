@@ -578,6 +578,12 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   에뮬레이터에서 5단계까지 돌렸고 가장 깊게 쓸 때도 RAM 465바이트 남음.
 - 먼지 300개면 정적 변수를 빼고 남는 RAM이 600바이트 안팎.
 
+### 25. kitchen 앱과 주제별 조합 검토
+
+- `kitchen`: 요리 후 청소 / 요리 / 청소 중 선택(27,522바이트). 에뮬레이터에서는
+  메뉴와 각 항목의 첫 화면까지 확인, 업로드 안 함.
+- SD 없이 내장 메모리에 묶는 주제별 조합 추정표를 README에 정리.
+
 ---
 
 ## English
@@ -1208,3 +1214,9 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   to a successful upload. In the emulator, run up to level 5 with 465 bytes of
   RAM to spare at the deepest point.
 - With 300 crumbs about 600 bytes of RAM remain after static data.
+
+### 25. kitchen app and themed bundles review
+
+- `kitchen`: cook then clean, cooking, or cleaning (27,522 bytes). In the emulator,
+  checked up to the first screen of each menu item; not uploaded.
+- README now has estimated themed bundles for on-chip memory without SD.
