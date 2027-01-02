@@ -584,6 +584,14 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   메뉴와 각 항목의 첫 화면까지 확인, 업로드 안 함.
 - SD 없이 내장 메모리에 묶는 주제별 조합 추정표를 README에 정리.
 
+### 26. driving, home_drive 조합 앱
+
+- `driving`: 운전면허 + 3D 운전. 글자를 플래시로 옮겨 RAM 해결(27,736바이트).
+  에뮬레이터 확인, 업로드 안 함.
+- `home_drive`: 요리 + 청소기 + 운전면허. 37,030 → 31,956바이트(컴파일 옵션,
+  그림을 표로, 터치 공유, 16비트 난수). 그림 44개 화면은 원본과 픽셀 동일.
+  에뮬레이터에서 청소 5단계 RAM 여유 211바이트. 실기기에는 업로드까지만 확인.
+
 ---
 
 ## English
@@ -1220,3 +1228,12 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
 - `kitchen`: cook then clean, cooking, or cleaning (27,522 bytes). In the emulator,
   checked up to the first screen of each menu item; not uploaded.
 - README now has estimated themed bundles for on-chip memory without SD.
+
+### 26. driving and home_drive combined apps
+
+- `driving`: license test + 3D driving; text moved to flash to fit the RAM
+  (27,736 bytes). Emulator only, not uploaded.
+- `home_drive`: cooking + vacuum + license test, cut from 37,030 to 31,956 bytes
+  (compiler flags, drawings as tables, shared touch read, 16-bit random). 44
+  drawings match the originals pixel for pixel. 211 bytes of RAM spare at vacuum
+  level 5 in the emulator. On the board only checked up to a successful upload.

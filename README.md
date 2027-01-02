@@ -13,49 +13,58 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 
 ### 앱 목록
 
-`firmware/examples/` 아래의 독립 앱 15종입니다(각자 별도 스케치, 자체
-`display.h`/`.cpp` 포함). 14개는 세로 방향으로 보정값을 공유하고,
+`firmware/examples/` 아래의 독립 앱 17종입니다(각자 별도 스케치, 자체
+`display.h`/`.cpp` 포함). 16개는 세로 방향으로 보정값을 공유하고,
 페인트는 가로 방향으로 축이 뒤바뀐 별도의 터치 보정값을 씁니다:
 
-| 앱 | 경로 | 방향 | 설명 |
-|---|---|---|---|
-| 모래시계 (Sand Timer) | `firmware/examples/sand_timer` | 세로 | 1/5/10/30/60분 선택형 모래시계 카운트다운 타이머 |
-| 계산기 (Calculator) | `firmware/examples/calculator` | 세로 | 입력한 식을 그대로 이어서 보여주는 4칙연산 계산기 |
-| 자동차 게임 (Car Game) | `firmware/examples/car_game` | 세로 | 5차선 자동차 회피 게임, 100점마다 폭죽 축하하며 1000점까지 진행 |
-| 중고차 매장 (Car Dealer) | `firmware/examples/car_dealer` | 세로 | 5×15 그리드의 중고차 매장 게임, 이 프로젝트 최초로 직접 만든 영문 텍스트 폰트 사용 |
-| 페인트 (Paint) | `firmware/examples/paint_touch_demo` | 가로 | 터치로 그림 그리기 — 좌측 세로 팔레트, 캔버스에 그리기/지우기 |
-| 오목 (Gomoku) | `firmware/examples/gomoku` | 세로 | 15×15 오목, 1인(컴퓨터 대전)/2인 선택 — 터치로 자리 선택 후 OK, 무르기/새 게임 |
-| 볼링 (Bowling) | `firmware/examples/bowling` | 세로 | 10프레임 1인용 볼링 — 터치로 위치와 방향 정하기 |
-| 구슬치기 (Marbles) | `firmware/examples/marbles` | 세로 | 원 안의 구슬을 쳐서 따먹기 — 컴퓨터 상대 또는 2인 |
-| 청소기 (Vacuum) | `firmware/examples/vacuum` | 세로 | 먼지 빨아들이기, 충전대에서 충전·비우기, 사람을 움직여 충전대 먼지통 버리기 |
-| 요리 (Yummy Chef) | `firmware/examples/cooking` | 세로 | 요리 20가지 중 무작위 하나, 장보기부터 담기까지, 모두 맞히면 100점 |
-| 운전면허 시험장 (Driving Test) | `firmware/examples/driving_test` | 세로 | 자동 변속기 차로 코스 시험, 70점 이상 합격 |
-| 3D 운전 교실 (3D Driving School) | `firmware/examples/driving_3d` | 세로 | 운전석 시점 3D 도로: 면허 시험(70점 합격)과 아키나 밤 내리막 레이스, 페달은 펜·핸들은 손가락 |
-| 요리 후 청소 (Chef and Vacuum) | `firmware/examples/chef_vacuum` | 세로 | 요리 한 접시 뒤에 주방 청소, 먼지는 100개에서 300개까지 늘어남 |
-| 요리와 청소기 (Cook and Clean) | `firmware/examples/cook_clean` | 세로 | 첫 화면에서 요리 게임과 청소기 게임 중 하나를 선택 |
-| 주방 (Kitchen) | `firmware/examples/kitchen` | 세로 | 요리 후 청소, 요리, 청소 중 선택 |
-
-### 내장 메모리만으로 묶는 주제별 조합 (추정)
-
-SD 카드 없이 여러 앱을 한 스케치에 담을 때의 **추정치**입니다. 앱별 크기를 컴파일해 합산한 것이며, 이 조합들을 실제로 만들어 확인하지는 않았습니다(살림 조합만 `kitchen` 앱으로 만들었고 실측 27,522바이트). 한도는 플래시 32,256바이트, RAM 2,048바이트이고, 그림판·계산기·모래시계는 제외했습니다.
-
-| 주제 | 앱 | 예상 크기(바이트) | 플래시 여유 | 남는 RAM |
+| 앱 | 경로 | 방향 | 설명 | 크기(바이트) |
 |---|---|---|---|---|
-| 스포츠·대전 | 오목, 볼링, 구슬치기 | 22,500 | 9,700 | 550 |
-| 오락실 | 자동차, 오목, 볼링, 구슬치기 | 26,700 | 5,500 | 410 |
-| 운전 (3D) | 자동차, 3D 운전 | 23,200 | 9,100 | 640 |
-| 운전 (면허) | 자동차, 운전면허 | 19,500 | 12,800 | 1,000 |
-| 살림 | 요리, 청소기 | 27,400 | 4,900 | 1,060 |
-| 살림 + 놀이 | 요리, 청소기, 오목 | 31,000 | 1,300 | 450 |
-| 가게·두뇌 | 중고차 딜러, 오목 | 12,500 | 19,800 | 510 |
+| 모래시계 (Sand Timer) | `firmware/examples/sand_timer` | 세로 | 1/5/10/30/60분 선택형 모래시계 카운트다운 타이머 | 8,812 |
+| 계산기 (Calculator) | `firmware/examples/calculator` | 세로 | 입력한 식을 그대로 이어서 보여주는 4칙연산 계산기 | 10,660 |
+| 자동차 게임 (Car Game) | `firmware/examples/car_game` | 세로 | 5차선 자동차 회피 게임, 100점마다 폭죽 축하하며 1000점까지 진행 | 9,466 |
+| 중고차 매장 (Car Dealer) | `firmware/examples/car_dealer` | 세로 | 5×15 그리드의 중고차 매장 게임, 이 프로젝트 최초로 직접 만든 영문 텍스트 폰트 사용 | 9,218 |
+| 페인트 (Paint) | `firmware/examples/paint_touch_demo` | 가로 | 터치로 그림 그리기 — 좌측 세로 팔레트, 캔버스에 그리기/지우기 | 5,768 |
+| 오목 (Gomoku) | `firmware/examples/gomoku` | 세로 | 15×15 오목, 1인(컴퓨터 대전)/2인 선택 — 터치로 자리 선택 후 OK, 무르기/새 게임 | 9,224 |
+| 볼링 (Bowling) | `firmware/examples/bowling` | 세로 | 10프레임 1인용 볼링 — 터치로 위치와 방향 정하기 | 11,122 |
+| 구슬치기 (Marbles) | `firmware/examples/marbles` | 세로 | 원 안의 구슬을 쳐서 따먹기 — 컴퓨터 상대 또는 2인 | 12,782 |
+| 청소기 (Vacuum) | `firmware/examples/vacuum` | 세로 | 먼지 빨아들이기, 충전대에서 충전·비우기, 사람을 움직여 충전대 먼지통 버리기 | 13,714 |
+| 요리 (Yummy Chef) | `firmware/examples/cooking` | 세로 | 요리 20가지 중 무작위 하나, 장보기부터 담기까지, 모두 맞히면 100점 | 18,638 |
+| 운전면허 시험장 (Driving Test) | `firmware/examples/driving_test` | 세로 | 자동 변속기 차로 코스 시험, 70점 이상 합격 | 14,686 |
+| 3D 운전 교실 (3D Driving School) | `firmware/examples/driving_3d` | 세로 | 운전석 시점 3D 도로: 면허 시험(70점 합격)과 아키나 밤 내리막 레이스, 페달은 펜·핸들은 손가락 | 18,366 |
+| 요리 후 청소 (Chef and Vacuum) | `firmware/examples/chef_vacuum` | 세로 | 요리 한 접시 뒤에 주방 청소, 먼지는 100개에서 300개까지 늘어남 | 27,188 |
+| 요리와 청소기 (Cook and Clean) | `firmware/examples/cook_clean` | 세로 | 첫 화면에서 요리 게임과 청소기 게임 중 하나를 선택 | 27,146 |
+| 주방 (Kitchen) | `firmware/examples/kitchen` | 세로 | 요리 후 청소, 요리, 청소 중 선택 | 27,522 |
+| 운전 (Driving) | `firmware/examples/driving` | 세로 | 운전면허 시험, 3D 운전 교실, 아키나 레이스 중 선택 | 27,736 |
+| 요리·청소기·운전면허 (Home Drive) | `firmware/examples/home_drive` | 세로 | 요리, 청소기, 운전면허 중 선택 (`build.sh`로 빌드) | 31,956 |
 
-운전 앱 3종(자동차, 운전면허, 3D 운전)은 RAM이 모자라 한 번에 담을 수 없습니다.
+### 조합 앱
 
-**SD 카드 앱 선택기** (`firmware/launcher`): 전원을 켜면 메뉴가 뜨고 SD 카드의 앱을 골라 실행합니다. 부트로더 교체(ISP 프로그래머 필요)가 필요하며, 아직 에뮬레이터에서만 확인했습니다. [설명](firmware/launcher/README.md)
+여러 게임을 한 앱에 담아 실제로 만든 것입니다. "업로드"는 보드에 올린 것까지를 뜻합니다.
 
-(`firmware/ili9341_shield`와 `firmware/examples/hello_world_test`/
-`tftpaint_shield_adafruit`는 가로 방향 브링업용 참고 스케치로, 위 앱
-목록에는 포함하지 않습니다.)
+| 앱 | 메뉴·진행 | 들어간 게임 | 크기(바이트) | 확인 |
+|---|---|---|---|---|
+| `chef_vacuum` | 요리를 마치면 청소 | 요리, 청소기 | 27,188 | 실기기에 업로드 |
+| `cook_clean` | 요리 / 청소 선택 | 요리, 청소기 | 27,146 | 실기기에 업로드 |
+| `kitchen` | 요리 후 청소 / 요리 / 청소 | 요리, 청소기 | 27,522 | 에뮬레이터 확인 |
+| `driving` | 면허 시험 / 3D 교실 / 아키나 레이스 | 운전면허, 3D 운전 | 27,736 | 에뮬레이터 확인 |
+| `home_drive` | 요리 / 청소기 / 운전면허 | 요리, 청소기, 운전면허 | 31,956 | 실기기에 업로드 |
+
+### 주제별 앱 목록
+
+SD 카드 없이 내장 메모리(플래시 32,256바이트, RAM 2,048바이트)에 담는 조합입니다. "실측" 표시가 없는 크기는 **추정치**이며 만들어 확인하지 않았습니다.
+
+| 주제 | 앱 | 크기(바이트) | 남는 RAM | 만든 앱 |
+|---|---|---|---|---|
+| 스포츠·대전 | 오목, 볼링, 구슬치기 | 22,500 | 550 | - |
+| 살림 | 요리, 청소기 | 27,400 | 1,060 | `kitchen`, `cook_clean`, `chef_vacuum` |
+| 살림 + 놀이 | 요리, 청소기, 오목 | 31,000 | 450 | - |
+| 살림 + 운전 | 요리, 청소기, 운전면허 | 31,956 (실측) | 398 | `home_drive` |
+| 살림 + 운전 (요리) | 요리, 운전면허 | 28,300 | 680 | - |
+| 살림 + 운전 (청소) | 청소기, 운전면허 | 23,400 | 680 | - |
+| 운전 | 운전면허, 3D 운전 | 27,736 (실측) | 1,044 | `driving` |
+| 가게·두뇌 | 중고차 딜러, 오목 | 12,500 | 510 | - |
+| 운전 + 두뇌 | 운전면허, 오목 | 18,900 | 540 | - |
+| 운전 + 스포츠 | 운전면허, 볼링, 구슬치기 | 28,000 | 300 | - |
 
 ### 상태
 
@@ -176,49 +185,58 @@ touch input (see **Status** below).
 
 ### App list
 
-Fifteen standalone apps (separate sketches under `firmware/examples/`, each with its
-own `display.h`/`.cpp`). Fourteen share a portrait board/touch calibration; Paint is
+Seventeen standalone apps (separate sketches under `firmware/examples/`, each with its
+own `display.h`/`.cpp`). Sixteen share a portrait board/touch calibration; Paint is
 landscape and uses its own swapped-axis calibration instead:
 
-| App | Path | Orientation | What it does |
-|---|---|---|---|
-| Sand Timer | `firmware/examples/sand_timer` | Portrait | Hourglass countdown timer with 1/5/10/30/60 minute presets |
-| Calculator | `firmware/examples/calculator` | Portrait | 4-function calculator with a continuously-updated expression readout |
-| Car Game | `firmware/examples/car_game` | Portrait | 5-lane car-dodging game, a fireworks celebration every 100 points up to 1000 |
-| Car Dealer | `firmware/examples/car_dealer` | Portrait | Used-car-lot game over a 5x15 grid - the first app with real text, via a hand-authored 5x7 font |
-| Paint | `firmware/examples/paint_touch_demo` | Landscape | Touch finger-painting - a vertical color palette down the left edge, draw/erase on the canvas |
-| Gomoku | `firmware/examples/gomoku` | Portrait | Five-in-a-row on 15x15, vs. CPU or two players - tap to select, OK to place, undo/new game |
-| Bowling | `firmware/examples/bowling` | Portrait | Ten-frame one-player bowling - tap to set position, then direction |
-| Marbles | `firmware/examples/marbles` | Portrait | Knock marbles out of a ring to win them - vs. CPU or two players |
-| Vacuum | `firmware/examples/vacuum` | Portrait | Vacuum up dust, charge and empty at the dock, steer a person to take the dock's box to the trash |
-| Yummy Chef | `firmware/examples/cooking` | Portrait | One of 20 dishes at random, shopping to plating in touch mini-games, 100 points when flawless |
-| Driving Test | `firmware/examples/driving_test` | Portrait | Drive a license test course with an automatic car, 70 or more passes |
-| 3D Driving School | `firmware/examples/driving_3d` | Portrait | Driver's-eye road: a license test and the Akina night downhill race; pedals by pen, wheel by finger |
-| Chef and Vacuum | `firmware/examples/chef_vacuum` | Portrait | Cook a dish, then vacuum the kitchen; 100 up to 300 crumbs |
-| Cook and Clean | `firmware/examples/cook_clean` | Portrait | The cooking and vacuum games behind one title menu |
-| Kitchen | `firmware/examples/kitchen` | Portrait | Cook then clean, cooking only, or cleaning only |
-
-### Themed bundles using on-chip memory only (estimates)
-
-**Estimates** for putting several apps in one sketch without an SD card, summed from compiled app sizes. These bundles have not been built, except Housework (the `kitchen` app, 27,522 bytes measured). Limits: 32,256 bytes of flash, 2,048 of RAM. Paint, Calculator and Sand Timer are left out.
-
-| Theme | Apps | Est. size (bytes) | Flash spare | RAM left |
+| App | Path | Orientation | What it does | Size (bytes) |
 |---|---|---|---|---|
-| Versus games | Gomoku, Bowling, Marbles | 22,500 | 9,700 | 550 |
-| Arcade | Car Game, Gomoku, Bowling, Marbles | 26,700 | 5,500 | 410 |
-| Driving (3D) | Car Game, 3D Driving School | 23,200 | 9,100 | 640 |
-| Driving (test) | Car Game, Driving Test | 19,500 | 12,800 | 1,000 |
-| Housework | Cooking, Vacuum | 27,400 | 4,900 | 1,060 |
-| Housework + play | Cooking, Vacuum, Gomoku | 31,000 | 1,300 | 450 |
-| Shop and wits | Car Dealer, Gomoku | 12,500 | 19,800 | 510 |
+| Sand Timer | `firmware/examples/sand_timer` | Portrait | Hourglass countdown timer with 1/5/10/30/60 minute presets | 8,812 |
+| Calculator | `firmware/examples/calculator` | Portrait | 4-function calculator with a continuously-updated expression readout | 10,660 |
+| Car Game | `firmware/examples/car_game` | Portrait | 5-lane car-dodging game, a fireworks celebration every 100 points up to 1000 | 9,466 |
+| Car Dealer | `firmware/examples/car_dealer` | Portrait | Used-car-lot game over a 5x15 grid - the first app with real text, via a hand-authored 5x7 font | 9,218 |
+| Paint | `firmware/examples/paint_touch_demo` | Landscape | Touch finger-painting - a vertical color palette down the left edge, draw/erase on the canvas | 5,768 |
+| Gomoku | `firmware/examples/gomoku` | Portrait | Five-in-a-row on 15x15, vs. CPU or two players - tap to select, OK to place, undo/new game | 9,224 |
+| Bowling | `firmware/examples/bowling` | Portrait | Ten-frame one-player bowling - tap to set position, then direction | 11,122 |
+| Marbles | `firmware/examples/marbles` | Portrait | Knock marbles out of a ring to win them - vs. CPU or two players | 12,782 |
+| Vacuum | `firmware/examples/vacuum` | Portrait | Vacuum up dust, charge and empty at the dock, steer a person to take the dock's box to the trash | 13,714 |
+| Yummy Chef | `firmware/examples/cooking` | Portrait | One of 20 dishes at random, shopping to plating in touch mini-games, 100 points when flawless | 18,638 |
+| Driving Test | `firmware/examples/driving_test` | Portrait | Drive a license test course with an automatic car, 70 or more passes | 14,686 |
+| 3D Driving School | `firmware/examples/driving_3d` | Portrait | Driver's-eye road: a license test and the Akina night downhill race; pedals by pen, wheel by finger | 18,366 |
+| Chef and Vacuum | `firmware/examples/chef_vacuum` | Portrait | Cook a dish, then vacuum the kitchen; 100 up to 300 crumbs | 27,188 |
+| Cook and Clean | `firmware/examples/cook_clean` | Portrait | The cooking and vacuum games behind one title menu | 27,146 |
+| Kitchen | `firmware/examples/kitchen` | Portrait | Cook then clean, cooking only, or cleaning only | 27,522 |
+| Driving | `firmware/examples/driving` | Portrait | License test, 3D school or Akina race from one menu | 27,736 |
+| Home Drive | `firmware/examples/home_drive` | Portrait | Cooking, vacuum or license test (build with `build.sh`) | 31,956 |
 
-The three driving apps do not fit together: there is not enough RAM.
+### Combined apps
 
-**SD card app launcher** (`firmware/launcher`): a menu at power-on that loads the chosen app from the SD card. It needs the boot loader replaced (ISP programmer) and has only been checked in an emulator. [Details (Korean)](firmware/launcher/README.md)
+Apps that put several games in one sketch. "uploaded" means flashed to the board, nothing more.
 
-(`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/
-`tftpaint_shield_adafruit` are landscape-orientation bring-up reference
-sketches, not part of this app list.)
+| App | Menu / flow | Games | Size (bytes) | Checked |
+|---|---|---|---|---|
+| `chef_vacuum` | Cook, then clean | Cooking, Vacuum | 27,188 | uploaded |
+| `cook_clean` | Cooking or vacuum | Cooking, Vacuum | 27,146 | uploaded |
+| `kitchen` | Cook then clean / cooking / vacuum | Cooking, Vacuum | 27,522 | emulator |
+| `driving` | License test / 3D school / Akina race | Driving Test, 3D Driving School | 27,736 | emulator |
+| `home_drive` | Cooking / vacuum / license test | Cooking, Vacuum, Driving Test | 31,956 | uploaded |
+
+### Apps by theme
+
+Bundles that fit in on-chip memory without SD (32,256 bytes of flash, 2,048 of RAM). Sizes not marked "measured" are **estimates** that have not been built.
+
+| Theme | Apps | Size (bytes) | RAM left | Built as |
+|---|---|---|---|---|
+| Versus games | Gomoku, Bowling, Marbles | 22,500 | 550 | - |
+| Housework | Cooking, Vacuum | 27,400 | 1,060 | `kitchen`, `cook_clean`, `chef_vacuum` |
+| Housework + play | Cooking, Vacuum, Gomoku | 31,000 | 450 | - |
+| Housework + driving | Cooking, Vacuum, Driving Test | 31,956 (measured) | 398 | `home_drive` |
+| Housework + driving (cooking) | Cooking, Driving Test | 28,300 | 680 | - |
+| Housework + driving (vacuum) | Vacuum, Driving Test | 23,400 | 680 | - |
+| Driving | Driving Test, 3D Driving School | 27,736 (measured) | 1,044 | `driving` |
+| Shop and wits | Car Dealer, Gomoku | 12,500 | 510 | - |
+| Driving + wits | Driving Test, Gomoku | 18,900 | 540 | - |
+| Driving + sports | Driving Test, Bowling, Marbles | 28,000 | 300 | - |
 
 ### Status
 
