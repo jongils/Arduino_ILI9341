@@ -563,6 +563,13 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   흐르는 착시 가능 → 무늬 이동량을 제한. 이어서 충돌 때 튕기며 뒤로 가는
   느낌 → 가드레일을 긁으며 전진하게 변경. 마지막 수정은 업로드까지만 확인.
 
+### 23. SD 카드 앱 선택기
+
+- `firmware/launcher`: 4KB SD 부트로더(2978바이트)와 앱 선택 메뉴. 전원 켜기/
+  리셋 때 `LAUNCHER.BIN`을 플래시에 쓰고, 고른 앱을 다시 써서 실행.
+- simavr와 가상 SD 카드로만 확인(FAT32/SDHC, FAT16/SDSC, 앱 12개, 쓰기 중 전원
+  차단, 카드 없음, USB 업로드). 실기기 확인, 부트로더 굽기, SD 배선 확인은 아직.
+
 ---
 
 ## English
@@ -1176,3 +1183,11 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:uno firmware/examples/car_
   appear to run in reverse; their movement per frame is now limited. The crash
   bounce also felt like going back; the car now scrapes along the rail. The
   last change was only checked up to a successful upload.
+
+### 23. SD card app launcher
+
+- `firmware/launcher`: a 4 KB SD boot loader (2978 bytes) and an app menu. Power-on
+  or reset writes `LAUNCHER.BIN` to flash; the chosen app is then written and run.
+- Checked only on simavr with a virtual SD card (FAT32/SDHC, FAT16/SDSC, the 12
+  apps, power cut while writing, missing card, USB upload). Burning the boot
+  loader, the SD wiring and the real board are still untested.

@@ -32,6 +32,8 @@ ILI9341 드라이버 기반 2.4인치 TFT LCD 쉴드(8비트 병렬 인터페이
 | 운전면허 시험장 (Driving Test) | `firmware/examples/driving_test` | 세로 | 자동 변속기 차로 코스 시험, 70점 이상 합격 |
 | 3D 운전 교실 (3D Driving School) | `firmware/examples/driving_3d` | 세로 | 운전석 시점 3D 도로: 면허 시험(70점 합격)과 아키나 밤 내리막 레이스, 페달은 펜·핸들은 손가락 |
 
+**SD 카드 앱 선택기** (`firmware/launcher`): 전원을 켜면 메뉴가 뜨고 SD 카드의 앱을 골라 실행합니다. 부트로더 교체(ISP 프로그래머 필요)가 필요하며, 아직 에뮬레이터에서만 확인했습니다. [설명](firmware/launcher/README.md)
+
 (`firmware/ili9341_shield`와 `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit`는 가로 방향 브링업용 참고 스케치로, 위 앱
 목록에는 포함하지 않습니다.)
@@ -173,6 +175,8 @@ landscape and uses its own swapped-axis calibration instead:
 | Yummy Chef | `firmware/examples/cooking` | Portrait | One of 20 dishes at random, shopping to plating in touch mini-games, 100 points when flawless |
 | Driving Test | `firmware/examples/driving_test` | Portrait | Drive a license test course with an automatic car, 70 or more passes |
 | 3D Driving School | `firmware/examples/driving_3d` | Portrait | Driver's-eye road: a license test and the Akina night downhill race; pedals by pen, wheel by finger |
+
+**SD card app launcher** (`firmware/launcher`): a menu at power-on that loads the chosen app from the SD card. It needs the boot loader replaced (ISP programmer) and has only been checked in an emulator. [Details (Korean)](firmware/launcher/README.md)
 
 (`firmware/ili9341_shield` and `firmware/examples/hello_world_test`/
 `tftpaint_shield_adafruit` are landscape-orientation bring-up reference

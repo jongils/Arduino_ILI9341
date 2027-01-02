@@ -14,3 +14,6 @@ build/
 # Manufacturer reference material (kept locally, not redistributed via git)
 docs/*.zip
 docs/*.pdf
+
+# SD card contents made by firmware/launcher/build_sdcard.sh
+sdcard/

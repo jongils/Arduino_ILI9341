@@ -35,6 +35,15 @@ below, not the others' portrait one:
 `tftpaint_shield_adafruit` are landscape-orientation bring-up sketches, not part of
 this app list.)
 
+## SD card launcher
+
+`firmware/launcher/` boots an app menu and loads the chosen app from the SD card:
+a 4 KB boot loader (`sdboot/`, needs an ISP programmer to burn) and the menu sketch
+(`menu/`, `LAUNCHER.BIN`). `build_sdcard.sh` builds every app into `sdcard/`; add a
+new app to its list and to `kTitles` in `menu.ino`. With this boot loader apps are
+limited to 28672 bytes. Checked only in simavr so far, not on the board; see its
+README.
+
 ## Build & upload
 
 Each sketch directory under `firmware/` is compiled and uploaded independently:
